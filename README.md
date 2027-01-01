@@ -1,4 +1,4 @@
-# <img src="assets/icon.png" alt="karbh" width="42" height="42" align="absmiddle" /> karbh.
+# <img src="assets/icon.svg" alt="karbh" width="42" height="42" align="absmiddle" /> karbh.
 
 <a href="https://karbh.pages.dev">
   <img src="assets/hero.svg" alt="Animated isoline wave across a coordinate grid" width="100%" />
