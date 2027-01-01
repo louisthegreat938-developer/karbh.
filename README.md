@@ -1,94 +1,103 @@
-# karbh.
+# <img src="assets/icon.png" alt="karbh logo" width="45" height="45" align="absmiddle" /> karbh.
 
-**Convert any video into live mathematical curves—straight in your browser.**
+**Turn any video into live mathematical curves—right inside a graphing calculator.**
 
-[**Try karbh live → karbh.pages.dev**](https://karbh.pages.dev)
+[![Live App](https://img.shields.io/badge/LIVE-karbh.pages.dev-d92626?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://karbh.pages.dev)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-18181b?style=for-the-badge)](index.html)
+[![Single File](https://img.shields.io/badge/architecture-single_HTML_file-2563eb?style=for-the-badge)](index.html)
+![GitHub last commit](https://img.shields.io/github/last-commit/louisthegreat938-developer/karbh.?style=for-the-badge&color=059669)
+![GitHub repo size](https://img.shields.io/github/repo-size/louisthegreat938-developer/karbh.?style=for-the-badge&color=7c3aed)
 
 ---
 
-## Why `karbh`?
+## Why `karbh`
 
-Say **"curve"** out loud with an Indian accent—*kar-bh*. 
+Say **"curve"** out loud with an Indian accent—*kar-bh*.
 
-That's the whole origin story. After spending way too long hunting for a short, clean, untaken `*.pages.dev` slug that didn't sound like a random consonant mashup, `karbh` just clicked. It’s five letters, easy to pronounce, a little personal, and tells you exactly what the app does without trying too hard.
+That's the whole origin story. After way too much time chasing short, clean, untaken `*.pages.dev` slugs that didn't sound like a random consonant mashup, `karbh` stuck. Five letters, easy to say, slightly personal, zero fluff.
 
-I built this because I wanted a fast, zero-bloat way to drop a local video onto a coordinate plane and watch every frame turn into live math—while still having a real graphing calculator right next to it to plot equations, mess with sliders, and inspect curves.
+I wanted a single file where I could drop a local video onto a coordinate plane, watch every frame decompose into contours and waves, and still type real math right next to it without pulling in React, bundler configs, or a backend.
 
 ---
 
 ## What it does
 
-### Video-to-Curve Engine
-Drop any local `.mp4`, `.webm`, or `.mov` file into the app. It processes frames locally using an HTML5 `<video>` element and `<canvas>`—nothing is uploaded to a server.
+### 🎬 Video-to-Curve Engine
+Everything runs client-side through HTML5 `<video>` and `<canvas>`—no uploads, no server processing.
 
-Four tracing modes are built in:
-1. **Hybrid Scanline Waves + Sobel Edges** — layers luminance-modulated waves, marching-squares contours, and Sobel gradient edge segments together.
-2. **Marching Squares Isolines** — extracts clean contour lines at customizable intensity levels.
-3. **Continuous Luminance Scanline Waves** — turns brightness across horizontal rows into smooth sinusoidal curves.
-4. **Color-Separated Isoline Curves** — samples actual RGB values from the frame to colorize the traced curves.
+- **4 tracing modes:** Hybrid (scanline waves + Sobel edges), Marching Squares isolines, Continuous Luminance Scanline Waves, and Color-Separated Isoline Curves.
+- **Live frame controls:** Resolution (`80–360 px`), Sobel threshold (`τ`), contour levels (`Lc`), wave frequency (`ω`), stroke width (`w`), and video underlay opacity (`α`, `0–60%`).
+- **Layer toggles:** Independently mute or show Sobel edges (`∇`), isolines (`L`), and scanline waves (`∿`).
+- **Playback & sync:** Play/pause, loop, mute/unmute, frame scrubbing, synced audio, and live `t` / FPS / curve-count telemetry.
+- **Exact Equations Feed:** Real-time sampled wave, contour, and parametric edge lines with one-click copy.
+- **Noise control:** 3×3 Gaussian smoothing before gradient extraction so noisy frames stay readable.
 
-You can tweak everything live while the video plays (with synced audio):
-* Analysis resolution (`80 px` to `360 px`)
-* Sobel edge threshold (`τ`)
-* Contour levels (`Lc`)
-* Wave frequency (`ω`)
-* Curve crispness / line width (`w`)
-* Video underlay opacity (`α`, from `0%` to `60%`)
-* Individual layer toggles for Sobel edges, isolines, and scanline waves
-* Live **Exact Equations Feed** showing sampled parametric, contour, and wave equations per frame—with one-click copy
+### 🧮 Built-In Graphing Calculator
+The **Expressions** tab doubles as a standalone parser and plotter:
 
-### Built-In Graphing Calculator
-Alongside the video engine, the **Expressions** tab works as a standalone, zero-dependency graphing calculator:
-* **Cartesian:** `y = sin(x)`, `x^2 + 3x - 2`
-* **Implicit:** `x^2/4 + y^2/9 = 1`, `x^2 + y^2 = 16`
-* **Polar:** `r = 2 + cos(5*θ)`
-* **Parametric & Points:** `(cos(t), sin(t))`, `(3, 2)`
-* **Inequalities:** `y <= x^2`, `x^2 + y^2 < 9` with dashed/solid boundaries and shaded regions
-* **Custom Functions & Sliders:** Define `f(x) = a*sin(x)` and any free single-letter variable automatically gets an interactive, animatable slider with editable bounds
-* **Auto-formatting:** Type `pi`, `theta`, `sqrt(`, `<=`, `>=`, `alpha`, `omega`, or `infinity` and they convert to proper math symbols as you type, rendered with stacked fractions and superscripts
-* **On-screen virtual keypad**, Radians/Degrees toggle, pan & zoom around the cursor, and customizable grid settings
+- **Plot types:** Cartesian (`y = sin(x)`), implicit (`x^2/4 + y^2/9 = 1`), polar (`r = 2 + cos(5*θ)`), parametric (`(cos(t), sin(t))`), points (`(3, 2)`), inequalities (`y <= x^2`, `x^2 + y^2 < 9` with shaded fills and dashed strict boundaries), and constant evaluation.
+- **Custom functions & sliders:** Define `f(x) = a*sin(x)`; free single-letter parameters automatically spawn animatable sliders with editable bounds.
+- **Parser ergonomics:** Implicit multiplication, multi-letter splitting (`ax`), paired `|x|` bars, and live symbol replacement (`pi`, `theta`, `sqrt(`, `<=`, `>=`, `infinity`).
+- **Pretty output:** Stacked fractions, superscripts, radical bars, row reordering, visibility toggles, inline error badges, and a collapsible virtual keypad.
 
----
+### 📐 Viewport & Ergonomics
+- **Canvas behavior:** HiDPI scaling, `ResizeObserver` layout sync, cursor-anchored pan/zoom, live `(x, y)` coordinate readout, and home-view reset.
+- **Graph settings:** Toggle grid, minor gridlines, axes, and labels; set exact `x`/`y` bounds; switch between Radians and Degrees.
+- **Drop-in UX:** Full-window drag-and-drop video loading, responsive drawer sidebar, and inline decode/render error badges.
 
-## How it's built
+<details>
+<summary><b>📚 Expand built-in math functions & constants</b></summary>
+<br>
 
-* **Single-file architecture:** Everything—HTML, CSS, custom math tokenizer/parser/evaluator, Sobel edge detector, marching squares tracer, and UI—lives inside one `index.html` file.
-* **Zero build step:** No Node.js, no npm packages, no bundler, no Wrangler CLI, no backend.
-* **Deployment:** Hosted on **Cloudflare Pages** directly from this GitHub repository (`.`), so editing `index.html` and committing auto-deploys straight to [`karbh.pages.dev`](https://karbh.pages.dev).
-* **Privacy:** All video decoding and frame analysis happen 100% client-side inside your browser.
+- **Trig & inverse:** `sin`, `cos`, `tan`, `csc`, `sec`, `cot`, `asin`/`arcsin`, `acos`/`arccos`, `atan`/`arctan`
+- **Hyperbolic:** `sinh`, `cosh`, `tanh`
+- **Algebra & rounding:** `sqrt`, `cbrt`, `abs`, `floor`, `ceil`, `round`, `sign`, `mod`, `ln`, `log` (base 10 or `log(x, b)`), `exp`, `min`, `max`
+- **Constants:** `π` (`pi`), `e`, `τ` (`tau`), `φ` (`phi`), `∞` (`infinity`)
+
+</details>
 
 ---
 
-## Running it yourself
+## 🛠️ Architecture & Deploy
 
-If you want to tweak or fork it:
+- **One file:** `index.html` holds the CSS, UI, parser, Sobel pass, marching squares tracer, and canvas renderer.
+- **No build chain:** No `node_modules`, no bundler, no CLI required to run.
+- **Hosting:** Connected directly to GitHub and deployed on **Cloudflare Pages** with build output set to `.`.
 
-1. Download or clone `index.html`.
-2. Double-click it to open in any modern browser. That's it.
-
-Or deploy your own copy on Cloudflare Pages by connecting a fork of this repo with no build command and `.` as the build output directory.
+### Local use
+Open `index.html` in a browser. That's the whole setup.
 
 ---
 
-## Controls & shortcuts
+<details open>
+<summary><b>⌨️ Shortcuts & Controls</b></summary>
+<br>
 
-| Control | Action |
+| Action | Trigger |
 |---|---|
-| **Drag & drop** | Load any local video file onto the canvas |
-| **`Space`** | Play / pause video |
-| **Scroll wheel** | Zoom in / out centered on cursor |
-| **Click & drag** | Pan the coordinate plane |
-| **`Enter`** (in expression input) | Add a new expression row |
-| **⌂ button** | Reset to the home viewport |
+| Load video | Drag & drop onto the stage or click **Load Video** |
+| Play / pause | `Space` |
+| Pan | Drag canvas |
+| Zoom | Scroll wheel |
+| New row | `Enter` in an expression input |
+| Reset view | `⌂` |
+| Settings | `⚙` |
+| Keypad | `⌨ Keypad` |
+
+</details>
 
 ---
 
-## Notes & limitations
+## ⚖️ Tradeoffs
 
-* Heavy video files at the highest analysis resolution (`360 px`) will push your CPU harder since every frame runs Sobel + marching squares in JavaScript on the main thread. If playback feels sluggish, dial **W_res** down a notch.
-* Browser video decoding depends on the codecs your browser supports—standard H.264 `.mp4` and `.webm` work most reliably.
-* Built and maintained by hand, kept intentionally minimal.
+- **Main-thread math:** High resolutions (`360 px`) on heavy clips run inside JS on the main thread—drop `W_res` if frame times slip.
+- **Codec support:** Depends on local browser decoders (H.264 `.mp4` and `.webm` are the safest bets).
+- **Accuracy of curves:** It is based on approximation which makes it much more feasible to handle.
 
 ---
 
-Live at [**karbh.pages.dev**](https://karbh.pages.dev)
+<p align="center">
+  <a href="https://karbh.pages.dev"><b>Launch karbh</b></a> •
+  <a href="https://github.com/louisthegreat938-developer/karbh./issues"><b>Report a Bug / Suggest a Feature</b></a> •
+  <a href="https://github.com/louisthegreat938-developer/karbh./fork"><b>Fork Repo</b></a>
+</p>
