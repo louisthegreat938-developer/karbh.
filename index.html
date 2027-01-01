@@ -1,0 +1,2953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>karbh — Video to Mathematical Curves</title>
+  <meta property="og:title" content="karbh" />
+  <meta property="og:description" content="Convert any video into live mathematical curves." />
+  <meta name="theme-color" content="#d92626" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-header: #ffffff;
+      --bg-sidebar: #ffffff;
+      --bg-gutter: #f4f4f5;
+      --border-light: #e5e7eb;
+      --border-mid: #d1d5db;
+      --text-main: #18181b;
+      --text-muted: #6b7280;
+
+      /* karbh Red Theme */
+      --iso-red: #d92626;
+      --iso-red-dark: #b91c1c;
+      --iso-red-soft: #fef2f2;
+      --iso-red-border: #fca5a5;
+
+      /* Curve Palette */
+      --c-blue: #2563eb;
+      --c-purple: #7c3aed;
+      --c-emerald: #059669;
+      --c-amber: #d97706;
+      --c-black: #111827;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .math-font {
+      font-family: "STIX Two Text", "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      height: 50px;
+      min-height: 50px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-mid);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 10px;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: "Space Grotesk", "Inter", system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      font-style: italic;
+      letter-spacing: -0.04em;
+      color: #111111;
+      text-transform: lowercase;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--iso-red-soft);
+      border: 1px solid var(--iso-red-border);
+    }
+
+    .brand-dot {
+      color: var(--iso-red);
+      font-style: normal;
+      margin-left: 1px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 20px;
+      background: #e5e7eb;
+      flex-shrink: 0;
+    }
+
+    .title-text {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #52525b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
+
+    .topbar-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 390px;
+      min-width: 110px;
+    }
+
+    .scrubber {
+      flex: 1;
+      min-width: 60px;
+      accent-color: var(--iso-red);
+      cursor: pointer;
+    }
+
+    .time-readout {
+      font-size: 11px;
+      color: #3f3f46;
+      white-space: nowrap;
+      background: #f4f4f5;
+      border: 1px solid #e4e4e7;
+      border-radius: 5px;
+      padding: 2px 7px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-mid);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f9fafb;
+      border-color: #9ca3af;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--iso-red);
+      border-color: var(--iso-red-dark);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--iso-red-dark);
+      border-color: #991b1b;
+    }
+
+    .btn-icon {
+      width: 32px;
+      padding: 0;
+    }
+
+    .btn.active-toggle {
+      background: var(--iso-red-soft);
+      border-color: var(--iso-red-border);
+      color: var(--iso-red-dark);
+    }
+
+    /* Workspace */
+    .workspace {
+      display: flex;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 375px;
+      min-width: 375px;
+      max-width: 92vw;
+      height: 100%;
+      min-height: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-mid);
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+      transition: margin-left 0.18s ease;
+    }
+
+    .sidebar.collapsed {
+      margin-left: -375px;
+    }
+
+    .sidebar-tabs {
+      display: flex;
+      background: #f4f4f5;
+      border-bottom: 1px solid var(--border-light);
+      padding: 4px 6px 0;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      flex: 1;
+      height: 32px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.12s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--iso-red);
+      border-color: var(--border-light);
+      box-shadow: 0 -1px 0 var(--iso-red) inset;
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .sidebar-subheader {
+      height: 38px;
+      min-height: 38px;
+      background: #fafafa;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .expr-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .expr-scroll::-webkit-scrollbar { width: 6px; }
+    .expr-scroll::-webkit-scrollbar-track { background: #f4f4f5; }
+    .expr-scroll::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
+
+    .expr-row {
+      display: flex;
+      border-bottom: 1px solid var(--border-light);
+      background: #ffffff;
+      transition: background 0.1s ease;
+    }
+
+    .expr-row.focused {
+      background: #fff9f9;
+    }
+
+    .expr-gutter {
+      width: 40px;
+      min-width: 40px;
+      background: var(--bg-gutter);
+      border-right: 1px solid #e4e4e7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0;
+      gap: 6px;
+      font-size: 11px;
+      color: #71717a;
+      user-select: none;
+    }
+
+    .color-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 0, 0, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #fff;
+      cursor: pointer;
+      padding: 0;
+      background: var(--iso-red);
+      flex-shrink: 0;
+    }
+
+    .color-badge.off {
+      background: #ffffff !important;
+      color: #a1a1aa;
+      border-color: #a1a1aa;
+      opacity: 0.6;
+    }
+
+    .expr-body {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .expr-input-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .expr-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid #e5e7eb;
+      border-radius: 5px;
+      padding: 5px 7px;
+      font-size: 14px;
+      color: #111827;
+      background: #ffffff;
+      outline: none;
+      font-family: "STIX Two Text", "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    .expr-input:focus {
+      border-color: var(--iso-red);
+      box-shadow: 0 0 0 2px rgba(217, 38, 38, 0.14);
+    }
+
+    .expr-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      flex-shrink: 0;
+    }
+
+    .expr-mini-btn {
+      width: 20px;
+      height: 15px;
+      border: none;
+      background: transparent;
+      color: #71717a;
+      font-size: 10px;
+      cursor: pointer;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .expr-mini-btn:hover { background: #f4f4f5; color: #18181b; }
+
+    .expr-del {
+      width: 22px;
+      height: 22px;
+      border: none;
+      background: transparent;
+      color: #71717a;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .expr-del:hover {
+      background: var(--iso-red-soft);
+      color: var(--iso-red-dark);
+    }
+
+    /* Pretty Math Rendering (Stacked Fractions & Superscripts) */
+    .pretty-math {
+      min-height: 20px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: #fafafa;
+      border: 1px solid #f0f0f2;
+      font-family: "STIX Two Text", "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #18181b;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1px;
+      overflow-x: auto;
+    }
+
+    .pretty-math:empty { display: none; }
+
+    .pm-var { font-style: italic; }
+    .pm-op { padding: 0 2px; color: #3f3f46; }
+    .pm-fn { font-style: normal; padding-right: 1px; }
+    .pm-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 2px;
+      font-size: 0.84em;
+      line-height: 1.1;
+    }
+    .pm-num {
+      padding: 0 3px 1px;
+      border-bottom: 1.2px solid #27272a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .pm-den {
+      padding: 1px 3px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .pm-sup {
+      font-size: 0.72em;
+      vertical-align: super;
+      line-height: 0;
+      margin-left: 1px;
+    }
+    .pm-sqrt {
+      display: inline-flex;
+      align-items: stretch;
+      margin: 0 1px;
+    }
+    .pm-radicand {
+      border-top: 1.2px solid #27272a;
+      padding: 0 2px;
+      margin-left: 1px;
+    }
+
+    .expr-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .eval-badge {
+      background: var(--iso-red-soft);
+      border: 1px solid var(--iso-red-border);
+      border-radius: 4px;
+      padding: 1px 7px;
+      font-size: 11px;
+      color: var(--iso-red-dark);
+      font-weight: 600;
+    }
+
+    .err-badge {
+      color: var(--iso-red-dark);
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* Sliders */
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .slider-bound {
+      width: 46px;
+      border: 1px solid #d4d4d8;
+      border-radius: 4px;
+      padding: 2px 3px;
+      font-size: 10.5px;
+      text-align: center;
+      color: #27272a;
+      background: #fff;
+    }
+
+    .mini-play {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid #d4d4d8;
+      background: #fff;
+      color: #3f3f46;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mini-play.playing {
+      background: var(--iso-red);
+      border-color: var(--iso-red-dark);
+      color: #fff;
+    }
+
+    .expr-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .expr-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .val-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #f4f4f5;
+      border: 1px solid #e4e4e7;
+      color: #18181b;
+      white-space: nowrap;
+    }
+
+    .mode-select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border-mid);
+      border-radius: 5px;
+      background: #fff;
+      font-size: 12px;
+      color: #18181b;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .mode-select:focus {
+      border-color: var(--iso-red);
+    }
+
+    input[type="range"].i-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: #e4e4e7;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].i-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--c, var(--iso-red));
+      border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    input[type="range"].i-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--c, var(--iso-red));
+      border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: #71717a;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .tele-cell {
+      background: var(--iso-red-soft);
+      border: 1px solid #fecaca;
+      border-radius: 5px;
+      padding: 4px 7px;
+      font-size: 11px;
+      color: #7f1d1d;
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .eq-feed {
+      max-height: 210px;
+      overflow-y: auto;
+      background: #fafafa;
+      border: 1px solid #e4e4e7;
+      border-radius: 5px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .eq-item {
+      font-size: 11.5px;
+      line-height: 1.35;
+      padding: 3px 6px;
+      border-radius: 0 4px 4px 0;
+      border-left: 3px solid var(--iso-red);
+      background: #ffffff;
+      color: #18181b;
+      word-break: break-word;
+    }
+
+    .eq-item.sobel { border-left-color: #111827; }
+    .eq-item.iso { border-left-color: var(--iso-red); }
+    .eq-item.wave { border-left-color: #2563eb; }
+
+    .sidebar-footer {
+      height: 40px;
+      min-height: 40px;
+      background: #f4f4f5;
+      border-top: 1px solid var(--border-light);
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #52525b;
+      flex-shrink: 0;
+    }
+
+    /* Graph Stage */
+    .graph-stage {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      position: relative;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    canvas#graphCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas#graphCanvas:active { cursor: grabbing; }
+
+    /* Empty Upload Overlay */
+    .empty-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .empty-card {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px dashed var(--iso-red-border);
+      border-radius: 12px;
+      padding: 22px 26px;
+      max-width: 410px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .empty-card h2 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      color: #111827;
+    }
+
+    .empty-card p {
+      margin: 0 0 16px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #52525b;
+    }
+
+    /* Drag Overlay */
+    .drag-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(217, 38, 38, 0.14);
+      border: 4px dashed var(--iso-red);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .drag-overlay.active { display: flex; }
+
+    .drag-badge {
+      background: #18181b;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    /* Floating Graph Controls & Settings Popover */
+    .graph-controls {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 18;
+    }
+
+    .g-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid #d4d4d8;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      color: #27272a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .g-btn:hover { background: var(--iso-red-soft); border-color: var(--iso-red-border); color: var(--iso-red-dark); }
+
+    .settings-popover {
+      position: absolute;
+      top: 12px;
+      right: 54px;
+      width: 252px;
+      background: #ffffff;
+      border: 1px solid #d4d4d8;
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+      padding: 13px;
+      z-index: 25;
+      display: none;
+      font-size: 12px;
+    }
+
+    .settings-popover.open { display: block; }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .settings-bounds {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .settings-bounds label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 10.5px;
+      color: #52525b;
+    }
+
+    .settings-bounds input {
+      width: 100%;
+      padding: 4px 6px;
+      border: 1px solid #d4d4d8;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .status-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      background: rgba(185, 28, 28, 0.95);
+      color: #fff;
+      z-index: 25;
+      display: none;
+      max-width: 70%;
+    }
+
+    .status-badge.visible { display: block; }
+
+    .coord-pill {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #d4d4d8;
+      font-size: 11px;
+      color: #3f3f46;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Virtual Keypad */
+    .keypad-panel {
+      display: none;
+      background: #f4f4f5;
+      border-top: 1px solid #d4d4d8;
+      padding: 8px;
+      z-index: 35;
+      flex-shrink: 0;
+    }
+
+    .keypad-panel.open { display: block; }
+
+    .keypad-grid {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .k-btn {
+      height: 34px;
+      border-radius: 5px;
+      border: 1px solid #d4d4d8;
+      background: #ffffff;
+      color: #18181b;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: background 0.1s ease, border-color 0.1s ease;
+    }
+
+    .k-btn:hover { background: var(--iso-red-soft); border-color: var(--iso-red-border); color: var(--iso-red-dark); }
+    .k-btn.op { background: #e4e4e7; }
+    .k-btn.fn { background: #fafafa; font-style: italic; font-family: "STIX Two Text", Georgia, serif; }
+    .k-btn.primary { background: var(--iso-red); border-color: var(--iso-red-dark); color: #fff; }
+    .k-btn.primary:hover { background: var(--iso-red-dark); color: #fff; }
+
+    @media (max-width: 820px) {
+      .title-text, .divider { display: none; }
+      .topbar-center { max-width: 140px; }
+      .sidebar {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        box-shadow: 6px 0 22px rgba(0, 0, 0, 0.14);
+      }
+      .keypad-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btnToggleSidebar" class="btn btn-icon" title="Toggle Sidebar">☰</button>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d92626" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 16c3-8 6-8 9 0s6 8 9 0"/>
+            </svg>
+          </span>
+          <span>karbh<span class="brand-dot">.</span></span>
+        </div>
+        <div class="divider"></div>
+        <div class="title-text" id="videoTitle">Studio — Video &amp; Curves</div>
+      </div>
+
+      <div class="topbar-center">
+        <input id="scrubber" class="scrubber" type="range" min="0" max="1" step="0.01" value="0" disabled />
+        <span id="timeReadout" class="time-readout mono">0.00s / 0.00s</span>
+      </div>
+
+      <div class="topbar-right">
+        <label class="btn btn-primary" title="Load a local video file (MP4, WebM, MOV)">
+          <span>Load Video</span>
+          <input id="fileInput" type="file" accept="video/*" style="display:none" />
+        </label>
+        <button id="btnPlayPause" class="btn" disabled>▶ Play</button>
+        <button id="btnLoop" class="btn btn-icon active-toggle" title="Loop Video">🔁</button>
+        <button id="btnMute" class="btn btn-icon" title="Mute / Unmute" disabled>🔊</button>
+        <button id="btnCopyTop" class="btn" disabled>Copy Equations</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left Sidebar -->
+      <aside id="sidebar" class="sidebar">
+        <!-- Tabs: Expressions / Video -->
+        <div class="sidebar-tabs">
+          <button id="tabBtnExpr" class="tab-btn active" data-tab="expr">Expressions</button>
+          <button id="tabBtnVideo" class="tab-btn" data-tab="video">Video Engine</button>
+        </div>
+
+        <!-- TAB 1: Expressions -->
+        <div id="tabPanelExpr" class="tab-panel active">
+          <div class="sidebar-subheader">
+            <button id="btnAddExpr" class="btn btn-primary" style="height:26px;font-size:11.5px;padding:0 10px;">+ Expression</button>
+            <span class="mono" style="font-size:11px;" id="exprCountLabel">1 active</span>
+          </div>
+          <div class="expr-scroll" id="exprScroll">
+            <div id="userExprList"></div>
+            <div id="sliderList"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Video Engine -->
+        <div id="tabPanelVideo" class="tab-panel">
+          <div class="sidebar-subheader">
+            <span style="font-weight:600;color:#18181b;">Contour &amp; Edge Tracing</span>
+            <span id="headerFps" class="mono" style="color:var(--iso-red);font-weight:600;">0 fps</span>
+          </div>
+          <div class="expr-scroll">
+            <!-- Curve Mode -->
+            <div class="expr-row">
+              <div class="expr-gutter"><span>V1</span></div>
+              <div class="expr-body">
+                <div class="expr-top">
+                  <span class="math-font"><i>C</i>(<i>x</i>,<i>y</i>)</span>
+                  <span class="expr-sub">Curve Mode</span>
+                </div>
+                <select id="modeSelect" class="mode-select">
+                  <option value="hybrid" selected>1. Hybrid Scanline Waves + Sobel Edges</option>
+                  <option value="marching">2. Marching Squares Isolines</option>
+                  <option value="scanline">3. Continuous Luminance Scanline Waves</option>
+                  <option value="color">4. Color-Separated Isoline Curves</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Analysis Resolution -->
+            <div class="expr-row">
+              <div class="expr-gutter">
+                <span>V2</span>
+                <span class="color-badge" style="background:var(--c-purple);cursor:default;">R</span>
+              </div>
+              <div class="expr-body">
+                <div class="expr-top">
+                  <span class="math-font"><i>W</i><sub>res</sub> (Resolution)</span>
+                  <span id="valRes" class="val-pill mono">220 px</span>
+                </div>
+                <div class="slider-wrap">
+                  <span>80</span>
+                  <input id="sliderRes" class="i-slider" style="--c:#7c3aed" type="range" min="80" max="360" step="10" value="220" />
+                  <span>360</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sobel Threshold -->
+            <div class="expr-row">
+              <div class="expr-gutter">
+                <span>V3</span>
+                <button class="color-badge" id="toggleSobel" style="background:#111827;" title="Toggle Sobel Edges">∇</button>
+              </div>
+              <div class="expr-body">
+                <div class="expr-top">
+                  <span class="math-font"><i>τ</i> (Sobel |∇<i>I</i>|)</span>
+                  <span id="valTau" class="val-pill mono">44</span>
+                </div>
+                <div class="slider-wrap">
+                  <span>10</span>
+                  <input id="sliderTau" class="i-slider" style="--c:#111827" type="range" min="10" max="150" step="1" value="44" />
+                  <span>150</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Isoline Levels -->
+            <div class="expr-row">
+              <div class="expr-gutter">
+                <span>V4</span>
+                <button class="color-badge" id="toggleIso" style="background:var(--iso-red);" title="Toggle Isolines">L</button>
+              </div>
+              <div class="expr-body">
+                <div class="expr-top">
+                  <span class="math-font"><i>L<sub>c</sub></i> (Contour Levels)</span>
+                  <span id="valLevels" class="val-pill mono">6</span>
+                </div>
+                <div class="slider-wrap">
+                  <span>2</span>
+                  <input id="sliderLevels" class="i-slider" style="--c:#d92626" type="range" min="2" max="12" step="1" value="6" />
+                  <span>12</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scanline Frequency -->
+            <div class="expr-row">
+              <div class="expr-gutter">
+                <span>V5</span>
+                <button class="color-badge" id="toggleWave" style="background:var(--c-blue);" title="Toggle Scanline Waves">∿</button>
+              </div>
+              <div class="expr-body">
+                <div class="expr-top">
+                  <span class="math-font"><i>ω</i> (Wave Frequency)</span>
+                  <span id="valFreq" class="val-pill mono">28π</span>
+                </div>
+                <div class="slider-wrap">
+                  <span>8</span>
+                  <input id="sliderFreq" class="i-slider" style="--c:#2563eb" type="range" min="8" max="64" step="2" value="28" />
+                  <span>64</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Curve Crispness / Line Width -->
+            <div class="expr-row">
+              <div class="expr-gutter">
+                <span>V6</span>
+                <span class="color-badge" style="background:var(--c-emerald);cursor:default;">w</span>
+              </div>
+              <div class="expr-body">
+                <div class="expr-top">
+                  <span class="math-font"><i>w</i> (Curve Crispness)</span>
+                  <span id="valWidth" class="val-pill mono">1.15 px</span>
+                </div>
+                <div class="slider-wrap">
+                  <span>0.4</span>
+                  <input id="sliderWidth" class="i-slider" style="--c:#059669" type="range" min="0.4" max="2.6" step="0.05" value="1.15" />
+                  <span>2.6</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Video Underlay Opacity -->
+            <div class="expr-row">
+              <div class="expr-gutter">
+                <span>V7</span>
+                <span class="color-badge" style="background:var(--c-amber);cursor:default;">α</span>
+              </div>
+              <div class="expr-body">
+                <div class="expr-top">
+                  <span class="math-font"><i>α</i> (Video Underlay)</span>
+                  <span id="valUnderlay" class="val-pill mono">0%</span>
+                </div>
+                <div class="slider-wrap">
+                  <span>0%</span>
+                  <input id="sliderUnderlay" class="i-slider" style="--c:#d97706" type="range" min="0" max="60" step="1" value="0" />
+                  <span>60%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Exact Equations Feed -->
+            <div class="expr-row">
+              <div class="expr-gutter"><span>V8</span></div>
+              <div class="expr-body">
+                <div class="expr-top">
+                  <span style="font-weight:600;font-size:12px;">Exact Equations Feed</span>
+                  <span id="valEqCount" class="expr-sub mono">0 sampled</span>
+                </div>
+                <div class="telemetry-grid mono">
+                  <div class="tele-cell"><span>t</span><strong id="teleT">0.00s</strong></div>
+                  <div class="tele-cell"><span>fps</span><strong id="teleFps">0</strong></div>
+                  <div class="tele-cell"><span>curves</span><strong id="teleCurves">0</strong></div>
+                  <div class="tele-cell"><span>video</span><strong id="teleRes">—</strong></div>
+                </div>
+                <div id="eqFeed" class="eq-feed math-font">
+                  <div class="eq-item">Load a video file to trace real-time frame equations.</div>
+                </div>
+                <button id="btnCopySide" class="btn" style="width:100%;" disabled>Copy Frame Equations</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="sidebar-footer">
+          <button id="btnToggleKeypad" class="btn" style="height:28px;font-size:12px;padding:0 10px;" title="Toggle Virtual Keypad">⌨ Keypad</button>
+          <span id="footerStatus" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Ready</span>
+        </div>
+      </aside>
+
+      <!-- Shared Interactive Graph Stage -->
+      <main class="graph-stage" id="graphStage">
+        <canvas id="graphCanvas"></canvas>
+
+        <div id="statusBadge" class="status-badge mono"></div>
+
+        <!-- Clean Empty State (No Demo Video) -->
+        <div id="emptyOverlay" class="empty-overlay">
+          <div class="empty-card">
+            <h2>Drop a video into <span style="color:var(--iso-red);font-style:italic;">karbh.</span></h2>
+            <p>
+              Upload any local video (<code>.mp4</code>, <code>.webm</code>, <code>.mov</code>) to trace every frame into live mathematical curves with synced audio, alongside the full interactive graphing calculator.
+            </p>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <label class="btn btn-primary" style="height:36px;padding:0 18px;font-size:13px;">
+                Load Video
+                <input id="fileInputOverlay" type="file" accept="video/*" style="display:none" />
+              </label>
+              <button id="btnDismissEmpty" class="btn" style="height:36px;padding:0 14px;font-size:12.5px;">Start Graphing</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Graph Controls -->
+        <div class="graph-controls">
+          <button id="btnSettings" class="g-btn" title="Graph Settings">⚙</button>
+          <button id="btnZoomIn" class="g-btn" title="Zoom In">+</button>
+          <button id="btnZoomOut" class="g-btn" title="Zoom Out">−</button>
+          <button id="btnResetView" class="g-btn" title="Reset Home View">⌂</button>
+        </div>
+
+        <!-- Graph Settings Popover -->
+        <div id="settingsPopover" class="settings-popover">
+          <div style="font-weight:700;margin-bottom:8px;font-size:12.5px;">Graph Settings</div>
+          <div class="settings-row">
+            <label><input type="checkbox" id="optGrid" checked /> Grid</label>
+            <label><input type="checkbox" id="optMinorGrid" checked /> Minor Gridlines</label>
+          </div>
+          <div class="settings-row">
+            <label><input type="checkbox" id="optNumbers" checked /> Axis Numbers</label>
+            <label><input type="checkbox" id="optAxes" checked /> Axes</label>
+          </div>
+          <div class="settings-bounds">
+            <label>x min <input type="number" id="inXMin" step="1" /></label>
+            <label>x max <input type="number" id="inXMax" step="1" /></label>
+            <label>y min <input type="number" id="inYMin" step="1" /></label>
+            <label>y max <input type="number" id="inYMax" step="1" /></label>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button id="btnModeRad" class="btn active-toggle" style="flex:1;height:28px;">Radians</button>
+            <button id="btnModeDeg" class="btn" style="flex:1;height:28px;">Degrees</button>
+          </div>
+          <button id="btnPopoverHome" class="btn" style="width:100%;height:28px;margin-top:8px;">Reset Home View</button>
+        </div>
+
+        <div id="coordPill" class="coord-pill mono">(0.00, 0.00)</div>
+      </main>
+    </div>
+
+    <!-- Collapsible On-Screen Virtual Keypad -->
+    <div id="keypadPanel" class="keypad-panel">
+      <div class="keypad-grid" id="keypadGrid"></div>
+    </div>
+  </div>
+
+  <!-- Drag Overlay -->
+  <div id="dragOverlay" class="drag-overlay">
+    <div class="drag-badge">Drop video file into karbh</div>
+  </div>
+
+  <!-- Real HTML5 Video Element -->
+  <video id="videoEl" playsinline loop preload="auto" style="display:none;"></video>
+
+  <script>
+    (() => {
+      // ============================================================
+      // Constants & Palette
+      // ============================================================
+      const CURVE_COLORS = ['#d92626', '#2563eb', '#059669', '#7c3aed', '#d97706', '#111827'];
+      const RESERVED_VARS = new Set([
+        'x', 'y', 't', 'r', 'theta', 'θ', 'e', 'pi', 'π', 'tau', 'τ', 'phi', 'φ',
+        'α', 'β', 'γ', 'δ', 'λ', 'ω', '∞'
+      ]);
+
+      // Auto-replace symbol map while typing
+      const SYMBOL_REPLACEMENTS = [
+        ['infinity', '∞'],
+        ['theta', 'θ'],
+        ['alpha', 'α'],
+        ['gamma', 'γ'],
+        ['delta', 'δ'],
+        ['lambda', 'λ'],
+        ['omega', 'ω'],
+        ['sqrt(', '√('],
+        ['beta', 'β'],
+        ['phi', 'φ'],
+        ['inf', '∞'],
+        ['pi', 'π'],
+        ['<=', '≤'],
+        ['>=', '≥'],
+        ['!=', '≠']
+      ];
+
+      // ============================================================
+      // DOM Elements
+      // ============================================================
+      const graphStage = document.getElementById('graphStage');
+      const graphCanvas = document.getElementById('graphCanvas');
+      const gctx = graphCanvas.getContext('2d', { alpha: false });
+      const offCanvas = document.createElement('canvas');
+      const octx = offCanvas.getContext('2d', { willReadFrequently: true });
+      const videoEl = document.getElementById('videoEl');
+
+      const btnToggleSidebar = document.getElementById('btnToggleSidebar');
+      const sidebar = document.getElementById('sidebar');
+      const tabBtnExpr = document.getElementById('tabBtnExpr');
+      const tabBtnVideo = document.getElementById('tabBtnVideo');
+      const tabPanelExpr = document.getElementById('tabPanelExpr');
+      const tabPanelVideo = document.getElementById('tabPanelVideo');
+
+      const btnAddExpr = document.getElementById('btnAddExpr');
+      const exprCountLabel = document.getElementById('exprCountLabel');
+      const userExprList = document.getElementById('userExprList');
+      const sliderList = document.getElementById('sliderList');
+
+      const videoTitle = document.getElementById('videoTitle');
+      const scrubber = document.getElementById('scrubber');
+      const timeReadout = document.getElementById('timeReadout');
+      const fileInput = document.getElementById('fileInput');
+      const fileInputOverlay = document.getElementById('fileInputOverlay');
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const btnLoop = document.getElementById('btnLoop');
+      const btnMute = document.getElementById('btnMute');
+      const btnCopyTop = document.getElementById('btnCopyTop');
+      const btnCopySide = document.getElementById('btnCopySide');
+      const btnDismissEmpty = document.getElementById('btnDismissEmpty');
+
+      const modeSelect = document.getElementById('modeSelect');
+      const sliderRes = document.getElementById('sliderRes');
+      const valRes = document.getElementById('valRes');
+      const sliderTau = document.getElementById('sliderTau');
+      const valTau = document.getElementById('valTau');
+      const sliderLevels = document.getElementById('sliderLevels');
+      const valLevels = document.getElementById('valLevels');
+      const sliderFreq = document.getElementById('sliderFreq');
+      const valFreq = document.getElementById('valFreq');
+      const sliderWidth = document.getElementById('sliderWidth');
+      const valWidth = document.getElementById('valWidth');
+      const sliderUnderlay = document.getElementById('sliderUnderlay');
+      const valUnderlay = document.getElementById('valUnderlay');
+
+      const toggleSobel = document.getElementById('toggleSobel');
+      const toggleIso = document.getElementById('toggleIso');
+      const toggleWave = document.getElementById('toggleWave');
+
+      const headerFps = document.getElementById('headerFps');
+      const teleT = document.getElementById('teleT');
+      const teleFps = document.getElementById('teleFps');
+      const teleCurves = document.getElementById('teleCurves');
+      const teleRes = document.getElementById('teleRes');
+      const valEqCount = document.getElementById('valEqCount');
+      const eqFeed = document.getElementById('eqFeed');
+      const footerStatus = document.getElementById('footerStatus');
+      const statusBadge = document.getElementById('statusBadge');
+      const emptyOverlay = document.getElementById('emptyOverlay');
+      const dragOverlay = document.getElementById('dragOverlay');
+      const coordPill = document.getElementById('coordPill');
+
+      const btnSettings = document.getElementById('btnSettings');
+      const settingsPopover = document.getElementById('settingsPopover');
+      const optGrid = document.getElementById('optGrid');
+      const optMinorGrid = document.getElementById('optMinorGrid');
+      const optNumbers = document.getElementById('optNumbers');
+      const optAxes = document.getElementById('optAxes');
+      const inXMin = document.getElementById('inXMin');
+      const inXMax = document.getElementById('inXMax');
+      const inYMin = document.getElementById('inYMin');
+      const inYMax = document.getElementById('inYMax');
+      const btnModeRad = document.getElementById('btnModeRad');
+      const btnModeDeg = document.getElementById('btnModeDeg');
+      const btnPopoverHome = document.getElementById('btnPopoverHome');
+
+      const btnZoomIn = document.getElementById('btnZoomIn');
+      const btnZoomOut = document.getElementById('btnZoomOut');
+      const btnResetView = document.getElementById('btnResetView');
+
+      const btnToggleKeypad = document.getElementById('btnToggleKeypad');
+      const keypadPanel = document.getElementById('keypadPanel');
+      const keypadGrid = document.getElementById('keypadGrid');
+
+      // ============================================================
+      // State
+      // ============================================================
+      let currentObjectUrl = null;
+      let hasVideo = false;
+      let rafId = null;
+      let lastFrameTs = performance.now();
+      let fpsSmooth = 0;
+      let lastEqUpdateTs = 0;
+      let currentFramePlainEqs = [];
+      let isScrubbing = false;
+      let angleMode = 'rad';
+
+      const gridOpts = { grid: true, minorGrid: true, axes: true, numbers: true };
+      const state = {
+        mode: 'hybrid',
+        resWidth: 220,
+        threshold: 44,
+        levels: 6,
+        waveFreq: 28,
+        lineWidth: 1.15,
+        underlay: 0,
+        showSobel: true,
+        showIso: true,
+        showWave: true
+      };
+
+      const view = { cx: 0, cy: 0, scale: 1 };
+      let autoFit = true;
+
+      let exprIdSeq = 1;
+      let userExprs = [];
+      let activeExprInput = null;
+      let sliderVars = {};
+      let userFuncs = {};
+
+      let bufW = 0, bufH = 0;
+      let grayBuf = null, smoothBuf = null, gradXBuf = null, gradYBuf = null, gradMagBuf = null, rgbBuf = null;
+
+      // ============================================================
+      // Sidebar Tabs
+      // ============================================================
+      function switchTab(tab) {
+        const isExpr = tab === 'expr';
+        tabBtnExpr.classList.toggle('active', isExpr);
+        tabBtnVideo.classList.toggle('active', !isExpr);
+        tabPanelExpr.classList.toggle('active', isExpr);
+        tabPanelVideo.classList.toggle('active', !isExpr);
+      }
+      tabBtnExpr.addEventListener('click', () => switchTab('expr'));
+      tabBtnVideo.addEventListener('click', () => switchTab('video'));
+
+      // ============================================================
+      // Auto-Replacing Math Symbols
+      // ============================================================
+      function applySymbolReplacements(inputEl) {
+        const raw = inputEl.value;
+        const pos = inputEl.selectionStart ?? raw.length;
+        let next = raw;
+        let newPos = pos;
+
+        for (const [token, sym] of SYMBOL_REPLACEMENTS) {
+          const idx = next.toLowerCase().indexOf(token);
+          if (idx !== -1) {
+            next = next.slice(0, idx) + sym + next.slice(idx + token.length);
+            if (idx < newPos) {
+              newPos = Math.max(0, newPos - (token.length - sym.length));
+            }
+          }
+        }
+
+        if (next !== raw) {
+          inputEl.value = next;
+          try { inputEl.setSelectionRange(newPos, newPos); } catch (e) {}
+        }
+      }
+
+      // ============================================================
+      // Pretty Math Formatter (Superscripts & Stacked Fractions)
+      // ============================================================
+      function escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function formatASTPretty(node, parentPrec = 0) {
+        if (!node) return '';
+        switch (node.type) {
+          case 'num':
+            return String(node.value);
+          case 'var':
+            return `<span class="pm-var">${escapeHtml(node.name)}</span>`;
+          case 'unary':
+            return `<span class="pm-op">${node.op === '-' ? '−' : '+'}</span>${formatASTPretty(node.arg, 4)}`;
+          case 'call': {
+            const inner = node.args.map(a => formatASTPretty(a, 0)).join(', ');
+            if (node.name === 'sqrt') {
+              return `<span class="pm-sqrt"><span>√</span><span class="pm-radicand">${inner}</span></span>`;
+            }
+            if (node.name === 'abs') {
+              return `|${inner}|`;
+            }
+            return `<span class="pm-fn">${escapeHtml(node.name)}</span>(${inner})`;
+          }
+          case 'bin': {
+            if (node.op === '/') {
+              return `<span class="pm-frac"><span class="pm-num">${formatASTPretty(node.left, 0)}</span><span class="pm-den">${formatASTPretty(node.right, 0)}</span></span>`;
+            }
+            if (node.op === '^') {
+              const base = formatASTPretty(node.left, 5);
+              const exp = formatASTPretty(node.right, 0);
+              return `${base}<sup class="pm-sup">${exp}</sup>`;
+            }
+            const prec = (node.op === '+' || node.op === '-') ? 1 : 2;
+            const opSym = node.op === '*' ? '⋅' : (node.op === '-' ? '−' : node.op);
+            let out = `${formatASTPretty(node.left, prec)}<span class="pm-op">${opSym}</span>${formatASTPretty(node.right, prec + 1)}`;
+            if (parentPrec > prec) out = `(${out})`;
+            return out;
+          }
+        }
+        return '';
+      }
+
+      function formatPrettyExpression(expr) {
+        const p = expr.parsed;
+        if (!p || p.kind === 'empty' || p.kind === 'error') return '';
+        if (p.kind === 'cartesian') return `<span class="pm-var">y</span><span class="pm-op">=</span>${formatASTPretty(p.ast)}`;
+        if (p.kind === 'ineqY') {
+          const opMap = { '<': '&lt;', '<=': '≤', '>': '&gt;', '>=': '≥' };
+          return `<span class="pm-var">y</span><span class="pm-op">${opMap[p.op] || p.op}</span>${formatASTPretty(p.ast)}`;
+        }
+        if (p.kind === 'funcdef') return `<span class="pm-var">${escapeHtml(p.fnName)}</span>(<span class="pm-var">${escapeHtml(p.param)}</span>)<span class="pm-op">=</span>${formatASTPretty(p.ast)}`;
+        if (p.kind === 'sliderAssign') return `<span class="pm-var">${escapeHtml(p.varName)}</span><span class="pm-op">=</span>${formatASTPretty(p.ast)}`;
+        if (p.kind === 'polar') return `<span class="pm-var">r</span><span class="pm-op">=</span>${formatASTPretty(p.ast)}`;
+        if (p.kind === 'parametric' || p.kind === 'point') return `(${formatASTPretty(p.astX)}, ${formatASTPretty(p.astY)})`;
+        if (p.kind === 'implicit' || p.kind === 'ineqImplicit') {
+          const opMap = { '=': '=', '<': '&lt;', '<=': '≤', '>': '&gt;', '>=': '≥' };
+          return `${formatASTPretty(p.astL)}<span class="pm-op">${opMap[p.op] || p.op}</span>${formatASTPretty(p.astR)}`;
+        }
+        if (p.kind === 'constant') return formatASTPretty(p.ast);
+        return '';
+      }
+
+      // ============================================================
+      // Zero-Dependency Math Parser & Evaluator
+      // ============================================================
+      const MATH_FUNCS = new Set([
+        'sin', 'cos', 'tan', 'csc', 'sec', 'cot',
+        'arcsin', 'arccos', 'arctan', 'asin', 'acos', 'atan',
+        'sinh', 'cosh', 'tanh',
+        'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'round', 'sign',
+        'mod', 'ln', 'log', 'exp', 'min', 'max'
+      ]);
+
+      function normalizeInputForParse(raw) {
+        return raw
+          .replace(/×/g, '*')
+          .replace(/÷/g, '/')
+          .replace(/−/g, '-')
+          .replace(/√/g, 'sqrt')
+          .replace(/≤/g, '<=')
+          .replace(/≥/g, '>=')
+          .replace(/≠/g, '!=')
+          .replace(/²/g, '^2')
+          .replace(/³/g, '^3');
+      }
+
+      function tokenize(str) {
+        const tokens = [];
+        let i = 0;
+        const s = normalizeInputForParse(str).replace(/\s+/g, '');
+        while (i < s.length) {
+          const ch = s[i];
+          if ((ch >= '0' && ch <= '9') || ch === '.') {
+            let num = '';
+            while (i < s.length && ((s[i] >= '0' && s[i] <= '9') || s[i] === '.')) num += s[i++];
+            if (i < s.length && (s[i] === 'e' || s[i] === 'E') && (s[i+1] === '+' || s[i+1] === '-' || (s[i+1] >= '0' && s[i+1] <= '9'))) {
+              num += s[i++];
+              if (s[i] === '+' || s[i] === '-') num += s[i++];
+              while (i < s.length && s[i] >= '0' && s[i] <= '9') num += s[i++];
+            }
+            const val = parseFloat(num);
+            if (!Number.isFinite(val)) throw new Error('Invalid number');
+            tokens.push({ type: 'num', value: val });
+          } else if (/[a-zA-Zθπτφαβγδλω∞]/.test(ch)) {
+            let id = '';
+            while (i < s.length && /[a-zA-Zθπτφαβγδλω∞]/.test(s[i])) id += s[i++];
+            tokens.push({ type: 'id', value: id });
+          } else if (ch === '<' || ch === '>') {
+            if (s[i + 1] === '=') {
+              tokens.push({ type: 'cmp', value: ch + '=' });
+              i += 2;
+            } else {
+              tokens.push({ type: 'cmp', value: ch });
+              i++;
+            }
+          } else if (ch === '=') {
+            tokens.push({ type: 'cmp', value: '=' });
+            i++;
+          } else if ('+-*/^(),'.includes(ch)) {
+            tokens.push({ type: ch === '(' || ch === ')' || ch === ',' ? ch : 'op', value: ch });
+            i++;
+          } else if (ch === '|') {
+            tokens.push({ type: 'pipe', value: '|' });
+            i++;
+          } else {
+            throw new Error(`Unexpected '${ch}'`);
+          }
+        }
+
+        const pipeFixed = [];
+        let pipeOpen = false;
+        for (const tok of tokens) {
+          if (tok.type === 'pipe') {
+            if (!pipeOpen) {
+              pipeFixed.push({ type: 'id', value: 'abs' });
+              pipeFixed.push({ type: '(', value: '(' });
+              pipeOpen = true;
+            } else {
+              pipeFixed.push({ type: ')', value: ')' });
+              pipeOpen = false;
+            }
+          } else {
+            pipeFixed.push(tok);
+          }
+        }
+        if (pipeOpen) throw new Error('Unclosed |...|');
+
+        const out = [];
+        for (let k = 0; k < pipeFixed.length; k++) {
+          const cur = pipeFixed[k];
+          out.push(cur);
+          if (k + 1 >= pipeFixed.length) continue;
+          const next = pipeFixed[k + 1];
+          const curEndsVal = cur.type === 'num' || cur.type === ')' || cur.type === 'id';
+          const nextStartsVal = next.type === 'id' || next.type === '(' || next.type === 'num';
+          if (curEndsVal && nextStartsVal) {
+            const isFuncCall = cur.type === 'id' && next.type === '(' && (
+              MATH_FUNCS.has(cur.value) || userFuncs[cur.value] ||
+              (cur.value.length === 1 && !['x', 'y', 't', 'r', 'π', 'θ', 'φ'].includes(cur.value))
+            );
+            if (!isFuncCall) out.push({ type: 'op', value: '*' });
+          }
+        }
+
+        const expanded = [];
+        for (const tok of out) {
+          if (tok.type === 'id' && tok.value.length > 1 && !MATH_FUNCS.has(tok.value) &&
+              !['pi', 'tau', 'phi', 'theta', 'inf', 'infinity'].includes(tok.value) && !userFuncs[tok.value]) {
+            for (let j = 0; j < tok.value.length; j++) {
+              if (j > 0) expanded.push({ type: 'op', value: '*' });
+              expanded.push({ type: 'id', value: tok.value[j] });
+            }
+          } else {
+            expanded.push(tok);
+          }
+        }
+        return expanded;
+      }
+
+      function parseExpression(tokens) {
+        let pos = 0;
+        const peek = () => tokens[pos];
+        const eat = () => tokens[pos++];
+
+        function parseAdd() {
+          let left = parseMul();
+          while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+            const op = eat().value;
+            left = { type: 'bin', op, left, right: parseMul() };
+          }
+          return left;
+        }
+        function parseMul() {
+          let left = parseUnary();
+          while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/')) {
+            const op = eat().value;
+            left = { type: 'bin', op, left, right: parseUnary() };
+          }
+          return left;
+        }
+        function parseUnary() {
+          if (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+            return { type: 'unary', op: eat().value, arg: parseUnary() };
+          }
+          return parsePow();
+        }
+        function parsePow() {
+          let base = parsePrimary();
+          if (peek() && peek().type === 'op' && peek().value === '^') {
+            eat();
+            return { type: 'bin', op: '^', left: base, right: parseUnary() };
+          }
+          return base;
+        }
+        function parsePrimary() {
+          const tok = peek();
+          if (!tok) throw new Error('Unexpected end');
+          if (tok.type === 'num') { eat(); return { type: 'num', value: tok.value }; }
+          if (tok.type === 'id') {
+            eat();
+            if (peek() && peek().type === '(') {
+              eat();
+              const args = [];
+              if (!(peek() && peek().type === ')')) {
+                args.push(parseAdd());
+                while (peek() && peek().type === ',') { eat(); args.push(parseAdd()); }
+              }
+              if (!peek() || peek().type !== ')') throw new Error('Missing )');
+              eat();
+              return { type: 'call', name: tok.value, args };
+            }
+            return { type: 'var', name: tok.value };
+          }
+          if (tok.type === '(') {
+            eat();
+            const node = parseAdd();
+            if (!peek() || peek().type !== ')') throw new Error('Missing )');
+            eat();
+            return node;
+          }
+          throw new Error(`Unexpected '${tok.value}'`);
+        }
+
+        const ast = parseAdd();
+        if (pos !== tokens.length) throw new Error('Unexpected extra input');
+        return ast;
+      }
+
+      function collectFreeVars(node, set) {
+        if (!node) return;
+        if (node.type === 'var') {
+          if (!RESERVED_VARS.has(node.name) && node.name.length === 1) set.add(node.name);
+        } else if (node.type === 'bin') {
+          collectFreeVars(node.left, set);
+          collectFreeVars(node.right, set);
+        } else if (node.type === 'unary') {
+          collectFreeVars(node.arg, set);
+        } else if (node.type === 'call') {
+          node.args.forEach(a => collectFreeVars(a, set));
+        }
+      }
+
+      function evalAST(node, scope) {
+        switch (node.type) {
+          case 'num': return node.value;
+          case 'var': {
+            const n = node.name;
+            if (n in scope) return scope[n];
+            if (n === 'pi' || n === 'π') return Math.PI;
+            if (n === 'e') return Math.E;
+            if (n === 'tau' || n === 'τ') return Math.PI * 2;
+            if (n === 'phi' || n === 'φ') return (1 + Math.sqrt(5)) / 2;
+            if (n === '∞' || n === 'inf' || n === 'infinity') return Infinity;
+            if (n === 'theta' || n === 'θ') return scope.theta ?? scope.t ?? 0;
+            if (sliderVars[n]) return sliderVars[n].value;
+            return NaN;
+          }
+          case 'unary': {
+            const v = evalAST(node.arg, scope);
+            return node.op === '-' ? -v : v;
+          }
+          case 'bin': {
+            const a = evalAST(node.left, scope);
+            const b = evalAST(node.right, scope);
+            switch (node.op) {
+              case '+': return a + b;
+              case '-': return a - b;
+              case '*': return a * b;
+              case '/': return a / b;
+              case '^': return Math.pow(a, b);
+            }
+            return NaN;
+          }
+          case 'call': {
+            const name = node.name;
+            const args = node.args.map(a => evalAST(a, scope));
+            const a0 = args[0];
+            const toRad = angleMode === 'deg' ? Math.PI / 180 : 1;
+            const fromRad = angleMode === 'deg' ? 180 / Math.PI : 1;
+            switch (name) {
+              case 'sin': return Math.sin(a0 * toRad);
+              case 'cos': return Math.cos(a0 * toRad);
+              case 'tan': return Math.tan(a0 * toRad);
+              case 'csc': return 1 / Math.sin(a0 * toRad);
+              case 'sec': return 1 / Math.cos(a0 * toRad);
+              case 'cot': return 1 / Math.tan(a0 * toRad);
+              case 'arcsin': case 'asin': return Math.asin(a0) * fromRad;
+              case 'arccos': case 'acos': return Math.acos(a0) * fromRad;
+              case 'arctan': case 'atan': return Math.atan(a0) * fromRad;
+              case 'sinh': return Math.sinh(a0);
+              case 'cosh': return Math.cosh(a0);
+              case 'tanh': return Math.tanh(a0);
+              case 'sqrt': return Math.sqrt(a0);
+              case 'cbrt': return Math.cbrt(a0);
+              case 'abs': return Math.abs(a0);
+              case 'floor': return Math.floor(a0);
+              case 'ceil': return Math.ceil(a0);
+              case 'round': return Math.round(a0);
+              case 'sign': return Math.sign(a0);
+              case 'mod': return ((a0 % args[1]) + args[1]) % args[1];
+              case 'ln': return Math.log(a0);
+              case 'log': return args.length === 2 ? Math.log(a0) / Math.log(args[1]) : Math.log10(a0);
+              case 'exp': return Math.exp(a0);
+              case 'min': return Math.min(...args);
+              case 'max': return Math.max(...args);
+              default: {
+                const uf = userFuncs[name];
+                if (uf) return evalAST(uf.ast, { ...scope, [uf.param]: a0 });
+                return NaN;
+              }
+            }
+          }
+        }
+        return NaN;
+      }
+
+      function compileUserExpr(rawInput) {
+        const s = rawInput.trim();
+        if (!s) return { kind: 'empty' };
+        try {
+          if (s.startsWith('(') && s.endsWith(')')) {
+            let depth = 0, commaIdx = -1;
+            for (let i = 0; i < s.length; i++) {
+              if (s[i] === '(') depth++;
+              else if (s[i] === ')') depth--;
+              else if (s[i] === ',' && depth === 1) { commaIdx = i; break; }
+            }
+            if (commaIdx > 0) {
+              const astX = parseExpression(tokenize(s.slice(1, commaIdx)));
+              const astY = parseExpression(tokenize(s.slice(commaIdx + 1, -1)));
+              const vars = new Set();
+              collectFreeVars(astX, vars);
+              collectFreeVars(astY, vars);
+              const usesT = /\bt\b/.test(s);
+              return { kind: usesT ? 'parametric' : 'point', astX, astY, freeVars: vars };
+            }
+          }
+
+          const tokens = tokenize(s);
+          const cmpIdx = tokens.findIndex(tok => tok.type === 'cmp');
+
+          if (cmpIdx >= 0) {
+            const op = tokens[cmpIdx].value;
+            const leftToks = tokens.slice(0, cmpIdx);
+            const rightToks = tokens.slice(cmpIdx + 1);
+            if (!leftToks.length || !rightToks.length) throw new Error('Incomplete equation');
+
+            if (op === '=' && leftToks.length === 4 &&
+                leftToks[0].type === 'id' && leftToks[1].type === '(' &&
+                leftToks[2].type === 'id' && leftToks[3].type === ')') {
+              const fnName = leftToks[0].value;
+              const param = leftToks[2].value;
+              const ast = parseExpression(rightToks);
+              const vars = new Set();
+              collectFreeVars(ast, vars);
+              vars.delete(param);
+              return { kind: 'funcdef', fnName, param, ast, freeVars: vars };
+            }
+
+            if (op === '=' && leftToks.length === 1 && leftToks[0].type === 'id' &&
+                !RESERVED_VARS.has(leftToks[0].value) && leftToks[0].value.length === 1) {
+              const varName = leftToks[0].value;
+              const ast = parseExpression(rightToks);
+              const val = evalAST(ast, {});
+              if (Number.isFinite(val)) return { kind: 'sliderAssign', varName, ast, value: val };
+            }
+
+            if (leftToks.length === 1 && leftToks[0].type === 'id' && leftToks[0].value === 'y') {
+              const ast = parseExpression(rightToks);
+              const vars = new Set();
+              collectFreeVars(ast, vars);
+              if (op === '=') return { kind: 'cartesian', ast, freeVars: vars };
+              return { kind: 'ineqY', op, ast, freeVars: vars };
+            }
+
+            if (op === '=' && leftToks.length === 1 && leftToks[0].type === 'id' && leftToks[0].value === 'r') {
+              const ast = parseExpression(rightToks);
+              const vars = new Set();
+              collectFreeVars(ast, vars);
+              return { kind: 'polar', ast, freeVars: vars };
+            }
+
+            const astL = parseExpression(leftToks);
+            const astR = parseExpression(rightToks);
+            const vars = new Set();
+            collectFreeVars(astL, vars);
+            collectFreeVars(astR, vars);
+            return { kind: op === '=' ? 'implicit' : 'ineqImplicit', op, astL, astR, freeVars: vars };
+          }
+
+          const ast = parseExpression(tokens);
+          const vars = new Set();
+          collectFreeVars(ast, vars);
+          const hasX = tokens.some(tok => tok.type === 'id' && tok.value === 'x');
+          if (!hasX && vars.size === 0) {
+            const val = evalAST(ast, {});
+            if (Number.isFinite(val)) return { kind: 'constant', ast, value: val };
+          }
+          return { kind: 'cartesian', ast, freeVars: vars };
+        } catch (err) {
+          return { kind: 'error', message: err.message || 'Syntax error' };
+        }
+      }
+
+      // ============================================================
+      // Expressions & Sliders Management
+      // ============================================================
+      function recompileAllExpressions() {
+        userFuncs = {};
+        const neededSliders = new Set();
+
+        for (const expr of userExprs) {
+          const parsed = compileUserExpr(expr.text);
+          expr.parsed = parsed;
+          if (parsed.kind === 'funcdef') {
+            userFuncs[parsed.fnName] = { param: parsed.param, ast: parsed.ast };
+          }
+          if (parsed.kind === 'sliderAssign') {
+            if (!sliderVars[parsed.varName]) {
+              sliderVars[parsed.varName] = {
+                value: parsed.value,
+                min: Math.min(-10, parsed.value - 5),
+                max: Math.max(10, parsed.value + 5),
+                step: 0.1,
+                playing: false,
+                dir: 1
+              };
+            } else {
+              sliderVars[parsed.varName].value = parsed.value;
+            }
+            neededSliders.add(parsed.varName);
+          }
+          if (parsed.freeVars) parsed.freeVars.forEach(v => neededSliders.add(v));
+        }
+
+        for (const expr of userExprs) {
+          if (expr.parsed && expr.parsed.kind !== 'funcdef') {
+            expr.parsed = compileUserExpr(expr.text);
+            if (expr.parsed.freeVars) expr.parsed.freeVars.forEach(v => neededSliders.add(v));
+          }
+        }
+
+        neededSliders.forEach(v => {
+          if (!sliderVars[v]) sliderVars[v] = { value: 1, min: -10, max: 10, step: 0.1, playing: false, dir: 1 };
+        });
+        Object.keys(sliderVars).forEach(k => {
+          if (!neededSliders.has(k)) delete sliderVars[k];
+        });
+
+        renderSliderUI();
+        renderUserExprMeta();
+      }
+
+      function renderSliderUI() {
+        sliderList.innerHTML = '';
+        Object.keys(sliderVars).sort().forEach(name => {
+          const s = sliderVars[name];
+          const row = document.createElement('div');
+          row.className = 'expr-row';
+          row.innerHTML = `
+            <div class="expr-gutter"><span><i class="math-font">${name}</i></span></div>
+            <div class="expr-body">
+              <div class="expr-top">
+                <span class="math-font"><i>${name}</i> = <strong class="mono" id="slVal_${name}">${Number(s.value.toFixed(2))}</strong></span>
+                <button class="mini-play ${s.playing ? 'playing' : ''}" data-play="${name}" title="Animate ${name}">${s.playing ? '❚❚' : '▶'}</button>
+              </div>
+              <div class="slider-controls">
+                <input class="slider-bound" type="number" value="${s.min}" data-min="${name}" />
+                <input class="i-slider" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.value}" data-range="${name}" style="--c:#d92626" />
+                <input class="slider-bound" type="number" value="${s.max}" data-max="${name}" />
+              </div>
+            </div>
+          `;
+          sliderList.appendChild(row);
+        });
+
+        sliderList.querySelectorAll('[data-range]').forEach(el => {
+          el.addEventListener('input', () => {
+            const name = el.getAttribute('data-range');
+            sliderVars[name].value = parseFloat(el.value);
+            const lbl = document.getElementById(`slVal_${name}`);
+            if (lbl) lbl.textContent = Number(sliderVars[name].value.toFixed(2));
+            renderOnce();
+          });
+        });
+        sliderList.querySelectorAll('[data-min]').forEach(el => {
+          el.addEventListener('change', () => {
+            const name = el.getAttribute('data-min');
+            const v = parseFloat(el.value);
+            if (Number.isFinite(v)) { sliderVars[name].min = v; renderSliderUI(); }
+          });
+        });
+        sliderList.querySelectorAll('[data-max]').forEach(el => {
+          el.addEventListener('change', () => {
+            const name = el.getAttribute('data-max');
+            const v = parseFloat(el.value);
+            if (Number.isFinite(v)) { sliderVars[name].max = v; renderSliderUI(); }
+          });
+        });
+        sliderList.querySelectorAll('[data-play]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const name = btn.getAttribute('data-play');
+            sliderVars[name].playing = !sliderVars[name].playing;
+            renderSliderUI();
+            if (hasAnyPlayingSlider()) startLoop();
+          });
+        });
+      }
+
+      function hasAnyPlayingSlider() {
+        return Object.values(sliderVars).some(s => s.playing);
+      }
+
+      function renderUserExprMeta() {
+        exprCountLabel.textContent = `${userExprs.length} active`;
+        userExprs.forEach(expr => {
+          const prettyEl = document.getElementById(`pretty_${expr.id}`);
+          const metaEl = document.getElementById(`exprMeta_${expr.id}`);
+          if (prettyEl) prettyEl.innerHTML = formatPrettyExpression(expr);
+          if (!metaEl) return;
+          const p = expr.parsed;
+          if (!p || p.kind === 'empty') metaEl.innerHTML = '';
+          else if (p.kind === 'error') metaEl.innerHTML = `<span class="err-badge">⚠ ${p.message}</span>`;
+          else if (p.kind === 'constant') metaEl.innerHTML = `<span class="eval-badge mono">= ${Number(p.value.toPrecision(8))}</span>`;
+          else if (p.kind === 'point') {
+            const px = evalAST(p.astX, {});
+            const py = evalAST(p.astY, {});
+            metaEl.innerHTML = `<span class="eval-badge mono">(${px.toFixed(2)}, ${py.toFixed(2)})</span>`;
+          } else metaEl.innerHTML = '';
+        });
+      }
+
+      function addUserExpression(initialText = '') {
+        const id = exprIdSeq++;
+        const color = CURVE_COLORS[(id - 1) % CURVE_COLORS.length];
+        userExprs.push({ id, text: initialText, color, visible: true, parsed: { kind: 'empty' } });
+        renderUserExprList();
+        recompileAllExpressions();
+        renderOnce();
+        const inp = document.getElementById(`exprInp_${id}`);
+        if (inp) { inp.focus(); activeExprInput = inp; }
+      }
+
+      function moveUserExpr(index, delta) {
+        const target = index + delta;
+        if (target < 0 || target >= userExprs.length) return;
+        const tmp = userExprs[index];
+        userExprs[index] = userExprs[target];
+        userExprs[target] = tmp;
+        renderUserExprList();
+        renderUserExprMeta();
+      }
+
+      function renderUserExprList() {
+        userExprList.innerHTML = '';
+        userExprs.forEach((expr, idx) => {
+          const row = document.createElement('div');
+          row.className = 'expr-row';
+          row.innerHTML = `
+            <div class="expr-gutter">
+              <span>${idx + 1}</span>
+              <button class="color-badge ${expr.visible ? '' : 'off'}" data-toggle="${expr.id}" style="background:${expr.color}" title="Toggle visibility">∿</button>
+            </div>
+            <div class="expr-body">
+              <div class="expr-input-row">
+                <input id="exprInp_${expr.id}" class="expr-input" type="text" value="${expr.text.replace(/"/g, '&quot;')}" placeholder="y = sin(x), x^2/4 + y^2/9 = 1, r = 2 + cos(5*θ)" autocomplete="off" spellcheck="false" />
+                <div class="expr-actions">
+                  <button class="expr-mini-btn" data-up="${idx}" title="Move up">▲</button>
+                  <button class="expr-mini-btn" data-down="${idx}" title="Move down">▼</button>
+                </div>
+                <button class="expr-del" data-del="${expr.id}" title="Delete">×</button>
+              </div>
+              <div class="pretty-math" id="pretty_${expr.id}"></div>
+              <div class="expr-meta" id="exprMeta_${expr.id}"></div>
+            </div>
+          `;
+          userExprList.appendChild(row);
+
+          const inp = row.querySelector(`#exprInp_${expr.id}`);
+          inp.addEventListener('focus', () => { activeExprInput = inp; row.classList.add('focused'); });
+          inp.addEventListener('blur', () => row.classList.remove('focused'));
+          inp.addEventListener('input', () => {
+            applySymbolReplacements(inp);
+            expr.text = inp.value;
+            recompileAllExpressions();
+            renderOnce();
+          });
+          inp.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); addUserExpression(''); }
+          });
+
+          row.querySelector(`[data-toggle="${expr.id}"]`).addEventListener('click', () => {
+            expr.visible = !expr.visible;
+            renderUserExprList();
+            renderUserExprMeta();
+            renderOnce();
+          });
+          row.querySelector(`[data-up="${idx}"]`).addEventListener('click', () => moveUserExpr(idx, -1));
+          row.querySelector(`[data-down="${idx}"]`).addEventListener('click', () => moveUserExpr(idx, 1));
+          row.querySelector(`[data-del="${expr.id}"]`).addEventListener('click', () => {
+            userExprs = userExprs.filter(x => x.id !== expr.id);
+            renderUserExprList();
+            recompileAllExpressions();
+            renderOnce();
+          });
+        });
+      }
+
+      // ============================================================
+      // Coordinate Transforms & ResizeObserver
+      // ============================================================
+      function computeAutoScale(w, h) {
+        return Math.min(w / 21.5, h / 12.8);
+      }
+
+      function syncSettingsBounds() {
+        const w = graphStage.clientWidth || 800;
+        const h = graphStage.clientHeight || 500;
+        inXMin.value = Number((view.cx - w / (2 * view.scale)).toFixed(2));
+        inXMax.value = Number((view.cx + w / (2 * view.scale)).toFixed(2));
+        inYMin.value = Number((view.cy - h / (2 * view.scale)).toFixed(2));
+        inYMax.value = Number((view.cy + h / (2 * view.scale)).toFixed(2));
+      }
+
+      function resizeCanvas() {
+        const rect = graphStage.getBoundingClientRect();
+        const w = Math.max(1, Math.floor(rect.width));
+        const h = Math.max(1, Math.floor(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        graphCanvas.width = Math.floor(w * dpr);
+        graphCanvas.height = Math.floor(h * dpr);
+        gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (autoFit) { view.cx = 0; view.cy = 0; view.scale = computeAutoScale(w, h); }
+        renderOnce();
+      }
+
+      new ResizeObserver(resizeCanvas).observe(graphStage);
+      window.addEventListener('resize', resizeCanvas);
+
+      const toScreenX = wx => graphStage.clientWidth / 2 + (wx - view.cx) * view.scale;
+      const toScreenY = wy => graphStage.clientHeight / 2 - (wy - view.cy) * view.scale;
+      const toWorldX = sx => view.cx + (sx - graphStage.clientWidth / 2) / view.scale;
+      const toWorldY = sy => view.cy - (sy - graphStage.clientHeight / 2) / view.scale;
+
+      // ============================================================
+      // Layer 1: Crisp Grid & Bold Black Axes
+      // ============================================================
+      function drawGrid() {
+        const w = graphStage.clientWidth;
+        const h = graphStage.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        gctx.fillStyle = '#ffffff';
+        gctx.fillRect(0, 0, w, h);
+
+        const xMin = toWorldX(0), xMax = toWorldX(w);
+        const yMin = toWorldY(h), yMax = toWorldY(0);
+
+        let major = 2;
+        if (view.scale > 75) major = 1;
+        if (view.scale > 150) major = 0.5;
+        if (view.scale < 25) major = 5;
+        if (view.scale < 12) major = 10;
+        const minor = major / 4;
+
+        if (gridOpts.grid && gridOpts.minorGrid) {
+          gctx.strokeStyle = '#f0f0f2';
+          gctx.lineWidth = 1;
+          gctx.beginPath();
+          for (let x = Math.floor(xMin / minor) * minor; x <= xMax; x += minor) {
+            const sx = Math.round(toScreenX(x)) + 0.5;
+            gctx.moveTo(sx, 0); gctx.lineTo(sx, h);
+          }
+          for (let y = Math.floor(yMin / minor) * minor; y <= yMax; y += minor) {
+            const sy = Math.round(toScreenY(y)) + 0.5;
+            gctx.moveTo(0, sy); gctx.lineTo(w, sy);
+          }
+          gctx.stroke();
+        }
+
+        if (gridOpts.grid) {
+          gctx.strokeStyle = '#d4d4d8';
+          gctx.lineWidth = 1;
+          gctx.beginPath();
+          for (let x = Math.floor(xMin / major) * major; x <= xMax; x += major) {
+            const sx = Math.round(toScreenX(x)) + 0.5;
+            gctx.moveTo(sx, 0); gctx.lineTo(sx, h);
+          }
+          for (let y = Math.floor(yMin / major) * major; y <= yMax; y += major) {
+            const sy = Math.round(toScreenY(y)) + 0.5;
+            gctx.moveTo(0, sy); gctx.lineTo(w, sy);
+          }
+          gctx.stroke();
+        }
+
+        const ax = toScreenX(0), ay = toScreenY(0);
+        if (gridOpts.axes) {
+          gctx.strokeStyle = '#18181b';
+          gctx.lineWidth = 1.65;
+          gctx.beginPath();
+          if (ay >= -2 && ay <= h + 2) { gctx.moveTo(0, ay); gctx.lineTo(w, ay); }
+          if (ax >= -2 && ax <= w + 2) { gctx.moveTo(ax, 0); gctx.lineTo(ax, h); }
+          gctx.stroke();
+
+          gctx.fillStyle = '#18181b';
+          if (ay >= 8 && ay <= h - 8) {
+            gctx.beginPath(); gctx.moveTo(w - 1, ay); gctx.lineTo(w - 9, ay - 4); gctx.lineTo(w - 9, ay + 4); gctx.closePath(); gctx.fill();
+            gctx.beginPath(); gctx.moveTo(1, ay); gctx.lineTo(9, ay - 4); gctx.lineTo(9, ay + 4); gctx.closePath(); gctx.fill();
+          }
+          if (ax >= 8 && ax <= w - 8) {
+            gctx.beginPath(); gctx.moveTo(ax, 1); gctx.lineTo(ax - 4, 9); gctx.lineTo(ax + 4, 9); gctx.closePath(); gctx.fill();
+            gctx.beginPath(); gctx.moveTo(ax, h - 1); gctx.lineTo(ax - 4, h - 9); gctx.lineTo(ax + 4, h - 9); gctx.closePath(); gctx.fill();
+          }
+        }
+
+        if (gridOpts.numbers) {
+          gctx.font = '11px Inter, -apple-system, sans-serif';
+          gctx.fillStyle = '#52525b';
+          gctx.textAlign = 'center';
+          gctx.textBaseline = 'top';
+          const ly = Math.min(Math.max(ay + 4, 4), h - 16);
+          for (let x = Math.floor(xMin / major) * major; x <= xMax; x += major) {
+            if (Math.abs(x) < 1e-6) continue;
+            const sx = toScreenX(x);
+            if (sx < 18 || sx > w - 18) continue;
+            gctx.fillText(String(Math.round(x * 100) / 100), sx, ly);
+          }
+
+          gctx.textAlign = 'right';
+          gctx.textBaseline = 'middle';
+          const lx = Math.min(Math.max(ax - 5, 22), w - 4);
+          for (let y = Math.floor(yMin / major) * major; y <= yMax; y += major) {
+            if (Math.abs(y) < 1e-6) continue;
+            const sy = toScreenY(y);
+            if (sy < 14 || sy > h - 14) continue;
+            gctx.fillText(String(Math.round(y * 100) / 100), lx, sy);
+          }
+        }
+      }
+
+      // ============================================================
+      // Layer 2 & 3: Video Analysis & Curve Tracing
+      // ============================================================
+      function ensureBuffers(w, h) {
+        if (bufW === w && bufH === h && grayBuf) return;
+        bufW = w; bufH = h;
+        offCanvas.width = w; offCanvas.height = h;
+        const n = w * h;
+        grayBuf = new Float32Array(n);
+        smoothBuf = new Float32Array(n);
+        gradXBuf = new Float32Array(n);
+        gradYBuf = new Float32Array(n);
+        gradMagBuf = new Float32Array(n);
+        rgbBuf = new Uint8ClampedArray(n * 4);
+      }
+
+      function getFrameBox(w, h) {
+        const aspect = w / h;
+        let boxW = 18.4;
+        let boxH = boxW / aspect;
+        if (boxH > 10.6) { boxH = 10.6; boxW = boxH * aspect; }
+        return { x0: -boxW / 2, y0: boxH / 2, boxW, boxH };
+      }
+
+      function analyzeVideoFrame() {
+        const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+        if (!vw || !vh) return null;
+        const w = state.resWidth;
+        const h = Math.max(45, Math.round((w * vh) / vw));
+        ensureBuffers(w, h);
+        octx.drawImage(videoEl, 0, 0, w, h);
+        const data = octx.getImageData(0, 0, w, h).data;
+        rgbBuf.set(data);
+        const len = w * h;
+        for (let i = 0; i < len; i++) {
+          const k = i * 4;
+          grayBuf[i] = 0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2];
+        }
+        for (let y = 1; y < h - 1; y++) {
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const i = row + x;
+            smoothBuf[i] = (
+              grayBuf[i - w - 1] + 2 * grayBuf[i - w] + grayBuf[i - w + 1] +
+              2 * grayBuf[i - 1] + 4 * grayBuf[i] + 2 * grayBuf[i + 1] +
+              grayBuf[i + w - 1] + 2 * grayBuf[i + w] + grayBuf[i + w + 1]
+            ) * 0.0625;
+          }
+        }
+        for (let y = 1; y < h - 1; y++) {
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const i = row + x;
+            const gx = -smoothBuf[i - w - 1] + smoothBuf[i - w + 1] - 2 * smoothBuf[i - 1] + 2 * smoothBuf[i + 1] - smoothBuf[i + w - 1] + smoothBuf[i + w + 1];
+            const gy = -smoothBuf[i - w - 1] - 2 * smoothBuf[i - w] - smoothBuf[i - w + 1] + smoothBuf[i + w - 1] + 2 * smoothBuf[i + w] + smoothBuf[i + w + 1];
+            gradXBuf[i] = gx; gradYBuf[i] = gy;
+            gradMagBuf[i] = Math.hypot(gx, gy) * 0.35;
+          }
+        }
+        return { w, h };
+      }
+
+      function drawSobel(w, h, box, eqs) {
+        if (!state.showSobel) return 0;
+        const thresh = state.threshold;
+        const segLen = Math.max(box.boxW / w, box.boxH / h) * 1.15;
+        let count = 0;
+
+        gctx.beginPath();
+        gctx.strokeStyle = '#111827';
+        gctx.lineWidth = state.lineWidth;
+        gctx.lineCap = 'round';
+        for (let y = 1; y < h - 1; y++) {
+          const wy = box.y0 - (y / h) * box.boxH;
+          for (let x = 1; x < w - 1; x++) {
+            const i = y * w + x;
+            if (gradMagBuf[i] < thresh) continue;
+            const gx = gradXBuf[i], gy = gradYBuf[i];
+            const inv = 1 / (Math.hypot(gx, gy) + 1e-5);
+            const tx = -gy * inv * segLen * 0.52;
+            const ty = -gx * inv * segLen * 0.52;
+            const wx = box.x0 + (x / w) * box.boxW;
+            gctx.moveTo(toScreenX(wx - tx), toScreenY(wy - ty));
+            gctx.lineTo(toScreenX(wx + tx), toScreenY(wy + ty));
+            count++;
+            if (eqs.length < 20 && count % Math.max(12, Math.floor(w / 8)) === 0) {
+              const x0 = (wx - tx).toFixed(2), y0 = (wy - ty).toFixed(2);
+              const sx = (tx * 2).toFixed(2), sy = (ty * 2).toFixed(2);
+              eqs.push({ cls: 'sobel', html: `(<i>x</i>,<i>y</i>)=(${x0}+${sx}<i>t</i>, ${y0}+${sy}<i>t</i>)`, plain: `(${x0}+${sx}*t, ${y0}+${sy}*t)` });
+            }
+          }
+        }
+        gctx.stroke();
+        return count;
+      }
+
+      function drawMarchingSquaresVideo(w, h, box, colorMode, eqs) {
+        if (!state.showIso) return 0;
+        const step = Math.max(1, Math.round(w / 140));
+        const levels = state.levels;
+        const palette = colorMode ? CURVE_COLORS : ['#d92626', '#991b1b', '#ef4444', '#7f1d1d'];
+        let segs = 0;
+
+        for (let li = 1; li <= levels; li++) {
+          const iso = (255 * li) / (levels + 1);
+          gctx.beginPath();
+          gctx.strokeStyle = palette[(li - 1) % palette.length];
+          gctx.lineWidth = (state.mode === 'hybrid' ? 0.78 : 1.05) * state.lineWidth;
+          for (let y = 0; y < h - step; y += step) {
+            const wy0 = box.y0 - (y / h) * box.boxH;
+            const dwy = (step / h) * box.boxH;
+            for (let x = 0; x < w - step; x += step) {
+              const v0 = smoothBuf[y * w + x], v1 = smoothBuf[y * w + x + step];
+              const v2 = smoothBuf[(y + step) * w + x + step], v3 = smoothBuf[(y + step) * w + x];
+              let mask = 0;
+              if (v0 >= iso) mask |= 8; if (v1 >= iso) mask |= 4; if (v2 >= iso) mask |= 2; if (v3 >= iso) mask |= 1;
+              if (mask === 0 || mask === 15) continue;
+              const interp = (a, b) => Math.abs(b - a) < 1e-4 ? 0.5 : Math.max(0, Math.min(1, (iso - a) / (b - a)));
+              const wx0 = box.x0 + (x / w) * box.boxW, dwx = (step / w) * box.boxW;
+              const top = [wx0 + interp(v0, v1) * dwx, wy0];
+              const right = [wx0 + dwx, wy0 - interp(v1, v2) * dwy];
+              const bottom = [wx0 + interp(v3, v2) * dwx, wy0 - dwy];
+              const left = [wx0, wy0 - interp(v0, v3) * dwy];
+              const seg = (p, q) => {
+                gctx.moveTo(toScreenX(p[0]), toScreenY(p[1]));
+                gctx.lineTo(toScreenX(q[0]), toScreenY(q[1]));
+                segs++;
+                if (eqs.length < 20 && segs % 120 === 0) {
+                  eqs.push({ cls: 'iso', html: `<i>I</i>=${Math.round(iso)}: (${p[0].toFixed(2)},${p[1].toFixed(2)})→(${q[0].toFixed(2)},${q[1].toFixed(2)})`, plain: `((${p[0].toFixed(2)},${p[1].toFixed(2)}),(${q[0].toFixed(2)},${q[1].toFixed(2)}))` });
+                }
+              };
+              switch (mask) {
+                case 1: case 14: seg(left, bottom); break;
+                case 2: case 13: seg(bottom, right); break;
+                case 3: case 12: seg(left, right); break;
+                case 4: case 11: seg(top, right); break;
+                case 5: seg(left, top); seg(bottom, right); break;
+                case 6: case 9: seg(top, bottom); break;
+                case 7: case 8: seg(left, top); break;
+                case 10: seg(left, bottom); seg(top, right); break;
+              }
+            }
+          }
+          gctx.stroke();
+        }
+        return segs;
+      }
+
+      function drawScanlines(w, h, box, colorMode, eqs) {
+        if (!state.showWave) return 0;
+        const rowStep = Math.max(2, Math.round(h / 42));
+        const colStep = Math.max(1, Math.round(w / 110));
+        const amp = (box.boxH / h) * rowStep * 0.95;
+        const freq = state.waveFreq;
+        let curves = 0;
+
+        gctx.lineCap = 'round';
+        gctx.lineJoin = 'round';
+        for (let y = 1; y < h - 1; y += rowStep) {
+          const baseWy = box.y0 - (y / h) * box.boxH;
+          if (!colorMode) {
+            gctx.beginPath();
+            gctx.strokeStyle = state.mode === 'hybrid' ? 'rgba(37,99,235,0.45)' : '#18181b';
+            gctx.lineWidth = (state.mode === 'hybrid' ? 0.85 : 1.05) * state.lineWidth;
+            let started = false, midDark = 0;
+            for (let x = 0; x < w; x += colStep) {
+              const dark = 1 - smoothBuf[y * w + x] / 255;
+              if (Math.abs(x - w / 2) <= colStep) midDark = dark;
+              const u = x / w;
+              const sx = toScreenX(box.x0 + u * box.boxW);
+              const sy = toScreenY(baseWy + (dark - 0.25) * amp * Math.sin(u * Math.PI * freq) * 0.26 + dark * amp * 0.65);
+              if (!started) { gctx.moveTo(sx, sy); started = true; } else gctx.lineTo(sx, sy);
+            }
+            gctx.stroke();
+            curves++;
+            if (eqs.length < 20 && curves % 6 === 0) {
+              eqs.push({ cls: 'wave', html: `<i>y</i>=${baseWy.toFixed(2)}+${(amp * midDark).toFixed(2)}sin(${freq}π<i>u</i>)`, plain: `y=${baseWy.toFixed(2)}+${(amp * midDark).toFixed(2)}*sin(${freq}*π*u)` });
+            }
+          } else {
+            const chunk = Math.max(6, Math.floor(w / 14));
+            for (let x0 = 0; x0 < w - 1; x0 += chunk) {
+              const x1 = Math.min(w, x0 + chunk + colStep);
+              const midIdx = (y * w + Math.min(w - 1, x0 + (chunk >> 1))) * 4;
+              gctx.beginPath();
+              gctx.strokeStyle = `rgb(${rgbBuf[midIdx]},${rgbBuf[midIdx + 1]},${rgbBuf[midIdx + 2]})`;
+              gctx.lineWidth = 1.15 * state.lineWidth;
+              let started = false;
+              for (let x = x0; x < x1; x += colStep) {
+                const dark = 1 - smoothBuf[y * w + x] / 255;
+                const u = x / w;
+                const sx = toScreenX(box.x0 + u * box.boxW);
+                const sy = toScreenY(baseWy + dark * amp * 0.8 + dark * amp * 0.2 * Math.sin(u * Math.PI * freq));
+                if (!started) { gctx.moveTo(sx, sy); started = true; } else gctx.lineTo(sx, sy);
+              }
+              gctx.stroke();
+              curves++;
+            }
+          }
+        }
+        return curves;
+      }
+
+      // ============================================================
+      // Layer 4: User-Plotted Expressions
+      // ============================================================
+      function drawUserExpressions() {
+        const w = graphStage.clientWidth, h = graphStage.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        const xMin = toWorldX(0), xMax = toWorldX(w);
+        const yMin = toWorldY(h), yMax = toWorldY(0);
+
+        for (const expr of userExprs) {
+          if (!expr.visible || !expr.parsed) continue;
+          const p = expr.parsed, color = expr.color;
+
+          if (p.kind === 'cartesian' || p.kind === 'funcdef') {
+            if (p.kind === 'funcdef' && p.param !== 'x') continue;
+            gctx.beginPath();
+            gctx.strokeStyle = color;
+            gctx.lineWidth = 2.6;
+            gctx.setLineDash([]);
+            let started = false, prevSy = null;
+            const samples = Math.min(900, Math.max(240, w));
+            for (let i = 0; i <= samples; i++) {
+              const sx = (i / samples) * w;
+              const wy = evalAST(p.ast, { x: toWorldX(sx) });
+              if (!Number.isFinite(wy)) { started = false; prevSy = null; continue; }
+              const sy = toScreenY(wy);
+              if (prevSy !== null && Math.abs(sy - prevSy) > h * 1.1) started = false;
+              if (!started) { gctx.moveTo(sx, sy); started = true; } else gctx.lineTo(sx, sy);
+              prevSy = sy;
+            }
+            gctx.stroke();
+          } else if (p.kind === 'ineqY') {
+            const samples = Math.min(400, Math.max(180, Math.floor(w / 2)));
+            const isLess = p.op === '<' || p.op === '<=';
+            const isStrict = p.op === '<' || p.op === '>';
+            const edgeY = isLess ? h : 0;
+
+            gctx.beginPath();
+            gctx.fillStyle = color + '30';
+            let started = false, firstSx = 0, lastSx = 0;
+            for (let i = 0; i <= samples; i++) {
+              const sx = (i / samples) * w;
+              const wy = evalAST(p.ast, { x: toWorldX(sx) });
+              if (!Number.isFinite(wy)) continue;
+              const sy = Math.max(-200, Math.min(h + 200, toScreenY(wy)));
+              if (!started) { gctx.moveTo(sx, sy); firstSx = sx; started = true; } else gctx.lineTo(sx, sy);
+              lastSx = sx;
+            }
+            if (started) { gctx.lineTo(lastSx, edgeY); gctx.lineTo(firstSx, edgeY); gctx.closePath(); gctx.fill(); }
+
+            gctx.beginPath();
+            gctx.strokeStyle = color;
+            gctx.lineWidth = 2.4;
+            gctx.setLineDash(isStrict ? [7, 5] : []);
+            started = false;
+            for (let i = 0; i <= samples; i++) {
+              const sx = (i / samples) * w;
+              const wy = evalAST(p.ast, { x: toWorldX(sx) });
+              if (!Number.isFinite(wy)) { started = false; continue; }
+              const sy = toScreenY(wy);
+              if (!started) { gctx.moveTo(sx, sy); started = true; } else gctx.lineTo(sx, sy);
+            }
+            gctx.stroke();
+            gctx.setLineDash([]);
+          } else if (p.kind === 'polar') {
+            gctx.beginPath();
+            gctx.strokeStyle = color;
+            gctx.lineWidth = 2.5;
+            const tMax = angleMode === 'deg' ? 720 : Math.PI * 4;
+            const steps = 600;
+            let started = false;
+            for (let i = 0; i <= steps; i++) {
+              const th = (i / steps) * tMax;
+              const r = evalAST(p.ast, { theta: th, θ: th, t: th });
+              if (!Number.isFinite(r)) { started = false; continue; }
+              const rad = angleMode === 'deg' ? th * Math.PI / 180 : th;
+              const sx = toScreenX(r * Math.cos(rad)), sy = toScreenY(r * Math.sin(rad));
+              if (!started) { gctx.moveTo(sx, sy); started = true; } else gctx.lineTo(sx, sy);
+            }
+            gctx.stroke();
+          } else if (p.kind === 'parametric') {
+            gctx.beginPath();
+            gctx.strokeStyle = color;
+            gctx.lineWidth = 2.6;
+            const steps = 500;
+            let started = false;
+            for (let i = 0; i <= steps; i++) {
+              const tVal = (i / steps) * Math.PI * 2;
+              const wx = evalAST(p.astX, { t: tVal });
+              const wy = evalAST(p.astY, { t: tVal });
+              if (!Number.isFinite(wx) || !Number.isFinite(wy)) { started = false; continue; }
+              const sx = toScreenX(wx), sy = toScreenY(wy);
+              if (!started) { gctx.moveTo(sx, sy); started = true; } else gctx.lineTo(sx, sy);
+            }
+            gctx.stroke();
+          } else if (p.kind === 'point') {
+            const wx = evalAST(p.astX, {}), wy = evalAST(p.astY, {});
+            if (Number.isFinite(wx) && Number.isFinite(wy)) {
+              const sx = toScreenX(wx), sy = toScreenY(wy);
+              gctx.fillStyle = color;
+              gctx.beginPath(); gctx.arc(sx, sy, 5.5, 0, Math.PI * 2); gctx.fill();
+              gctx.strokeStyle = '#ffffff'; gctx.lineWidth = 1.6; gctx.stroke();
+              gctx.fillStyle = color;
+              gctx.font = 'bold 11px ui-monospace, monospace';
+              gctx.textAlign = 'left'; gctx.textBaseline = 'bottom';
+              gctx.fillText(`(${wx.toFixed(2)}, ${wy.toFixed(2)})`, sx + 8, sy - 6);
+            }
+          } else if (p.kind === 'implicit' || p.kind === 'ineqImplicit') {
+            const cols = 100, rows = Math.max(50, Math.round((cols * h) / w));
+            const dx = (xMax - xMin) / cols, dy = (yMax - yMin) / rows;
+            const field = new Float32Array((cols + 1) * (rows + 1));
+            for (let j = 0; j <= rows; j++) {
+              const wy = yMax - j * dy;
+              for (let i = 0; i <= cols; i++) {
+                const wx = xMin + i * dx;
+                field[j * (cols + 1) + i] = evalAST(p.astL, { x: wx, y: wy }) - evalAST(p.astR, { x: wx, y: wy });
+              }
+            }
+            if (p.kind === 'ineqImplicit') {
+              const isLess = p.op === '<' || p.op === '<=';
+              const cellW = w / cols, cellH = h / rows;
+              gctx.fillStyle = color + '2e';
+              for (let j = 0; j < rows; j++) {
+                for (let i = 0; i < cols; i++) {
+                  const v = field[j * (cols + 1) + i];
+                  if (Number.isFinite(v) && (isLess ? v <= 0 : v >= 0)) gctx.fillRect(i * cellW, j * cellH, cellW + 0.6, cellH + 0.6);
+                }
+              }
+            }
+            gctx.beginPath();
+            gctx.strokeStyle = color;
+            gctx.lineWidth = 2.4;
+            gctx.setLineDash(p.kind === 'ineqImplicit' && (p.op === '<' || p.op === '>') ? [6, 4] : []);
+            for (let j = 0; j < rows; j++) {
+              const wy0 = yMax - j * dy;
+              for (let i = 0; i < cols; i++) {
+                const v0 = field[j * (cols + 1) + i];
+                const v1 = field[j * (cols + 1) + i + 1];
+                const v2 = field[(j + 1) * (cols + 1) + i + 1];
+                const v3 = field[(j + 1) * (cols + 1) + i];
+                if (!Number.isFinite(v0) || !Number.isFinite(v1) || !Number.isFinite(v2) || !Number.isFinite(v3)) continue;
+                let mask = 0;
+                if (v0 >= 0) mask |= 8; if (v1 >= 0) mask |= 4; if (v2 >= 0) mask |= 2; if (v3 >= 0) mask |= 1;
+                if (mask === 0 || mask === 15) continue;
+                const interp = (a, b) => Math.abs(b - a) < 1e-9 ? 0.5 : Math.max(0, Math.min(1, -a / (b - a)));
+                const wx0 = xMin + i * dx;
+                const top = [wx0 + interp(v0, v1) * dx, wy0];
+                const right = [wx0 + dx, wy0 - interp(v1, v2) * dy];
+                const bottom = [wx0 + interp(v3, v2) * dx, wy0 - dy];
+                const left = [wx0, wy0 - interp(v0, v3) * dy];
+                const seg = (a, b) => { gctx.moveTo(toScreenX(a[0]), toScreenY(a[1])); gctx.lineTo(toScreenX(b[0]), toScreenY(b[1])); };
+                switch (mask) {
+                  case 1: case 14: seg(left, bottom); break;
+                  case 2: case 13: seg(bottom, right); break;
+                  case 3: case 12: seg(left, right); break;
+                  case 4: case 11: seg(top, right); break;
+                  case 5: seg(left, top); seg(bottom, right); break;
+                  case 6: case 9: seg(top, bottom); break;
+                  case 7: case 8: seg(left, top); break;
+                  case 10: seg(left, bottom); seg(top, right); break;
+                }
+              }
+            }
+            gctx.stroke();
+            gctx.setLineDash([]);
+          }
+        }
+      }
+
+      // ============================================================
+      // Core Render & Loop
+      // ============================================================
+      function updateTelemetry(now, totalCurves, eqs) {
+        const cur = hasVideo ? (videoEl.currentTime || 0) : 0;
+        const dur = hasVideo ? (videoEl.duration || 0) : 0;
+        if (!isScrubbing) scrubber.value = cur;
+        timeReadout.textContent = `${cur.toFixed(2)}s / ${dur.toFixed(2)}s`;
+        teleT.textContent = `${cur.toFixed(2)}s`;
+        teleFps.textContent = `${Math.round(fpsSmooth)}`;
+        headerFps.textContent = `${Math.round(fpsSmooth)} fps`;
+        teleCurves.textContent = totalCurves.toLocaleString();
+
+        if (now - lastEqUpdateTs >= 120) {
+          lastEqUpdateTs = now;
+          currentFramePlainEqs = eqs.map(e => e.plain);
+          valEqCount.textContent = `${eqs.length} sampled`;
+          eqFeed.innerHTML = eqs.length
+            ? eqs.map(e => `<div class="eq-item ${e.cls}">${e.html}</div>`).join('')
+            : `<div class="eq-item">No curve segments above τ=${state.threshold}.</div>`;
+        }
+      }
+
+      function renderOnce(now = performance.now()) {
+        try {
+          drawGrid();
+          if (hasVideo && videoEl.readyState >= 2 && videoEl.videoWidth) {
+            const frame = analyzeVideoFrame();
+            if (frame) {
+              const { w, h } = frame;
+              const box = getFrameBox(w, h);
+              if (state.underlay > 0) {
+                gctx.save();
+                gctx.globalAlpha = state.underlay / 100;
+                gctx.drawImage(videoEl, toScreenX(box.x0), toScreenY(box.y0), box.boxW * view.scale, box.boxH * view.scale);
+                gctx.restore();
+              }
+              let totalCurves = 0;
+              const eqs = [];
+              if (state.mode === 'hybrid') {
+                totalCurves += drawScanlines(w, h, box, false, eqs);
+                totalCurves += drawMarchingSquaresVideo(w, h, box, false, eqs);
+                totalCurves += drawSobel(w, h, box, eqs);
+              } else if (state.mode === 'marching') {
+                totalCurves += drawMarchingSquaresVideo(w, h, box, false, eqs);
+              } else if (state.mode === 'scanline') {
+                totalCurves += drawScanlines(w, h, box, false, eqs);
+              } else if (state.mode === 'color') {
+                totalCurves += drawScanlines(w, h, box, true, eqs);
+                totalCurves += drawMarchingSquaresVideo(w, h, box, true, eqs);
+                totalCurves += drawSobel(w, h, box, eqs);
+              }
+              updateTelemetry(now, totalCurves, eqs);
+            }
+          }
+          drawUserExpressions();
+          statusBadge.classList.remove('visible');
+        } catch (err) {
+          statusBadge.textContent = `Render error: ${err.message || err}`;
+          statusBadge.classList.add('visible');
+        }
+      }
+
+      function tickLoop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTs) / 1000));
+        lastFrameTs = now;
+        const instantFps = 1 / dt;
+        fpsSmooth = fpsSmooth === 0 ? instantFps : fpsSmooth * 0.85 + instantFps * 0.15;
+
+        Object.keys(sliderVars).forEach(name => {
+          const s = sliderVars[name];
+          if (!s.playing) return;
+          s.value += s.dir * (s.max - s.min) * 0.25 * dt;
+          if (s.value >= s.max) { s.value = s.max; s.dir = -1; }
+          if (s.value <= s.min) { s.value = s.min; s.dir = 1; }
+          const rangeEl = sliderList.querySelector(`[data-range="${name}"]`);
+          const lblEl = document.getElementById(`slVal_${name}`);
+          if (rangeEl) rangeEl.value = s.value;
+          if (lblEl) lblEl.textContent = Number(s.value.toFixed(2));
+        });
+
+        renderOnce(now);
+        if ((hasVideo && !videoEl.paused && !videoEl.ended) || hasAnyPlayingSlider()) {
+          rafId = requestAnimationFrame(tickLoop);
+        } else {
+          rafId = null;
+        }
+      }
+
+      function startLoop() {
+        if (rafId !== null) return;
+        lastFrameTs = performance.now();
+        rafId = requestAnimationFrame(tickLoop);
+      }
+
+      // ============================================================
+      // Video Lifecycle & Controls
+      // ============================================================
+      function updatePlayBtn() {
+        btnPlayPause.textContent = (hasVideo && !videoEl.paused && !videoEl.ended) ? '❚❚ Pause' : '▶ Play';
+      }
+
+      function loadVideoFile(file) {
+        if (!file) return;
+        if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl = null; }
+        currentObjectUrl = URL.createObjectURL(file);
+        hasVideo = true;
+        emptyOverlay.style.display = 'none';
+        videoTitle.textContent = file.name;
+        footerStatus.textContent = 'Loading video…';
+        switchTab('video');
+
+        videoEl.playsInline = true;
+        videoEl.loop = btnLoop.classList.contains('active-toggle');
+        videoEl.muted = false;
+        videoEl.src = currentObjectUrl;
+        videoEl.load();
+
+        btnPlayPause.disabled = false;
+        btnMute.disabled = false;
+        btnCopyTop.disabled = false;
+        btnCopySide.disabled = false;
+        scrubber.disabled = false;
+      }
+
+      videoEl.addEventListener('loadedmetadata', () => {
+        scrubber.max = Number.isFinite(videoEl.duration) && videoEl.duration > 0 ? videoEl.duration : 1;
+        teleRes.textContent = `${videoEl.videoWidth}×${videoEl.videoHeight}`;
+        footerStatus.textContent = `${videoEl.videoWidth}×${videoEl.videoHeight} ready`;
+        renderOnce();
+      });
+      videoEl.addEventListener('loadeddata', () => renderOnce());
+      videoEl.addEventListener('canplay', () => {
+        renderOnce();
+        if (videoEl.paused) {
+          videoEl.play().then(() => { updatePlayBtn(); startLoop(); }).catch(() => {
+            updatePlayBtn();
+            footerStatus.textContent = 'Ready — click Play';
+          });
+        }
+      });
+      videoEl.addEventListener('playing', () => { updatePlayBtn(); footerStatus.textContent = 'Playing (synced audio)'; startLoop(); });
+      videoEl.addEventListener('pause', () => { updatePlayBtn(); renderOnce(); });
+      videoEl.addEventListener('seeked', () => renderOnce());
+      videoEl.addEventListener('timeupdate', () => { if (videoEl.paused) renderOnce(); });
+      videoEl.addEventListener('error', () => {
+        statusBadge.textContent = 'Failed to decode video. Try H.264 MP4 or WebM.';
+        statusBadge.classList.add('visible');
+      });
+
+      fileInput.addEventListener('change', e => loadVideoFile(e.target.files[0]));
+      fileInputOverlay.addEventListener('change', e => loadVideoFile(e.target.files[0]));
+      btnDismissEmpty.addEventListener('click', () => { emptyOverlay.style.display = 'none'; });
+
+      btnPlayPause.addEventListener('click', () => {
+        if (!hasVideo) return;
+        if (videoEl.paused || videoEl.ended) videoEl.play().then(() => { updatePlayBtn(); startLoop(); }).catch(() => {});
+        else videoEl.pause();
+      });
+      btnLoop.addEventListener('click', () => {
+        const next = !btnLoop.classList.contains('active-toggle');
+        btnLoop.classList.toggle('active-toggle', next);
+        videoEl.loop = next;
+      });
+      btnMute.addEventListener('click', () => {
+        videoEl.muted = !videoEl.muted;
+        btnMute.textContent = videoEl.muted ? '🔇' : '🔊';
+      });
+      scrubber.addEventListener('pointerdown', () => { isScrubbing = true; });
+      window.addEventListener('pointerup', () => { isScrubbing = false; });
+      scrubber.addEventListener('input', () => {
+        if (!hasVideo) return;
+        videoEl.currentTime = parseFloat(scrubber.value) || 0;
+        renderOnce();
+      });
+
+      btnToggleSidebar.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
+      btnAddExpr.addEventListener('click', () => addUserExpression(''));
+
+      function copyEquations(btn) {
+        const text = currentFramePlainEqs.length ? currentFramePlainEqs.join('\n') : `t=${(videoEl.currentTime || 0).toFixed(2)}s`;
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select();
+        let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        const prev = btn.textContent;
+        btn.textContent = ok ? 'Copied!' : 'Failed';
+        setTimeout(() => btn.textContent = prev, 1200);
+      }
+      btnCopyTop.addEventListener('click', () => copyEquations(btnCopyTop));
+      btnCopySide.addEventListener('click', () => copyEquations(btnCopySide));
+
+      // Video slider bindings
+      modeSelect.addEventListener('change', () => { state.mode = modeSelect.value; renderOnce(); });
+      sliderRes.addEventListener('input', () => { state.resWidth = parseInt(sliderRes.value, 10); valRes.textContent = `${state.resWidth} px`; renderOnce(); });
+      sliderTau.addEventListener('input', () => { state.threshold = parseInt(sliderTau.value, 10); valTau.textContent = `${state.threshold}`; renderOnce(); });
+      sliderLevels.addEventListener('input', () => { state.levels = parseInt(sliderLevels.value, 10); valLevels.textContent = `${state.levels}`; renderOnce(); });
+      sliderFreq.addEventListener('input', () => { state.waveFreq = parseInt(sliderFreq.value, 10); valFreq.textContent = `${state.waveFreq}π`; renderOnce(); });
+      sliderWidth.addEventListener('input', () => { state.lineWidth = parseFloat(sliderWidth.value); valWidth.textContent = `${state.lineWidth.toFixed(2)} px`; renderOnce(); });
+      sliderUnderlay.addEventListener('input', () => { state.underlay = parseInt(sliderUnderlay.value, 10); valUnderlay.textContent = `${state.underlay}%`; renderOnce(); });
+
+      toggleSobel.addEventListener('click', () => { state.showSobel = !state.showSobel; toggleSobel.classList.toggle('off', !state.showSobel); renderOnce(); });
+      toggleIso.addEventListener('click', () => { state.showIso = !state.showIso; toggleIso.classList.toggle('off', !state.showIso); renderOnce(); });
+      toggleWave.addEventListener('click', () => { state.showWave = !state.showWave; toggleWave.classList.toggle('off', !state.showWave); renderOnce(); });
+
+      // Pan & Zoom around cursor
+      let dragging = false, dragStart = { x: 0, y: 0, cx: 0, cy: 0 };
+      graphCanvas.addEventListener('mousedown', e => { dragging = true; dragStart = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy }; });
+      window.addEventListener('mousemove', e => {
+        const rect = graphCanvas.getBoundingClientRect();
+        if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+          coordPill.textContent = `(${toWorldX(e.clientX - rect.left).toFixed(2)}, ${toWorldY(e.clientY - rect.top).toFixed(2)})`;
+        }
+        if (!dragging) return;
+        autoFit = false;
+        view.cx = dragStart.cx - (e.clientX - dragStart.x) / view.scale;
+        view.cy = dragStart.cy + (e.clientY - dragStart.y) / view.scale;
+        renderOnce();
+      });
+      window.addEventListener('mouseup', () => { dragging = false; });
+
+      graphCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        autoFit = false;
+        const rect = graphCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const wx = toWorldX(mx), wy = toWorldY(my);
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        view.scale = Math.max(10, Math.min(280, view.scale * factor));
+        view.cx = wx - (mx - graphStage.clientWidth / 2) / view.scale;
+        view.cy = wy + (my - graphStage.clientHeight / 2) / view.scale;
+        renderOnce();
+      }, { passive: false });
+
+      function resetHome() {
+        autoFit = true; view.cx = 0; view.cy = 0;
+        view.scale = computeAutoScale(graphStage.clientWidth, graphStage.clientHeight);
+        renderOnce();
+      }
+      btnZoomIn.addEventListener('click', () => { autoFit = false; view.scale = Math.min(280, view.scale * 1.2); renderOnce(); });
+      btnZoomOut.addEventListener('click', () => { autoFit = false; view.scale = Math.max(10, view.scale / 1.2); renderOnce(); });
+      btnResetView.addEventListener('click', resetHome);
+      btnPopoverHome.addEventListener('click', resetHome);
+
+      // Settings Popover
+      btnSettings.addEventListener('click', () => {
+        const open = settingsPopover.classList.toggle('open');
+        if (open) syncSettingsBounds();
+      });
+      optGrid.addEventListener('change', () => { gridOpts.grid = optGrid.checked; renderOnce(); });
+      optMinorGrid.addEventListener('change', () => { gridOpts.minorGrid = optMinorGrid.checked; renderOnce(); });
+      optNumbers.addEventListener('change', () => { gridOpts.numbers = optNumbers.checked; renderOnce(); });
+      optAxes.addEventListener('change', () => { gridOpts.axes = optAxes.checked; renderOnce(); });
+
+      function applyBoundsInputs() {
+        const xmin = parseFloat(inXMin.value), xmax = parseFloat(inXMax.value);
+        const ymin = parseFloat(inYMin.value), ymax = parseFloat(inYMax.value);
+        if (!Number.isFinite(xmin) || !Number.isFinite(xmax) || xmax <= xmin) return;
+        autoFit = false;
+        view.cx = (xmin + xmax) / 2;
+        if (Number.isFinite(ymin) && Number.isFinite(ymax) && ymax > ymin) view.cy = (ymin + ymax) / 2;
+        view.scale = graphStage.clientWidth / (xmax - xmin);
+        renderOnce();
+      }
+      [inXMin, inXMax, inYMin, inYMax].forEach(el => el.addEventListener('change', applyBoundsInputs));
+
+      btnModeRad.addEventListener('click', () => {
+        angleMode = 'rad';
+        btnModeRad.classList.add('active-toggle');
+        btnModeDeg.classList.remove('active-toggle');
+        recompileAllExpressions();
+        renderOnce();
+      });
+      btnModeDeg.addEventListener('click', () => {
+        angleMode = 'deg';
+        btnModeDeg.classList.add('active-toggle');
+        btnModeRad.classList.remove('active-toggle');
+        recompileAllExpressions();
+        renderOnce();
+      });
+
+      // On-Screen Virtual Keypad
+      const KEYPAD_KEYS = [
+        ['x', 'fn'], ['y', 'fn'], ['t', 'fn'], ['θ', 'fn'], ['π', 'fn'], ['φ', 'fn'], ['x²', 'op'], ['aᵇ', 'op'], ['a/b', 'op'], ['| |', 'op'],
+        ['sin', 'fn'], ['cos', 'fn'], ['tan', 'fn'], ['ln', 'fn'], ['log', 'fn'], ['√', 'op'], ['(', 'op'], [')', 'op'], ['≤', 'op'], ['≥', 'op'],
+        ['7', ''], ['8', ''], ['9', ''], ['÷', 'op'], ['4', ''], ['5', ''], ['6', ''], ['×', 'op'], ['<', 'op'], ['>', 'op'],
+        ['1', ''], ['2', ''], ['3', ''], ['−', 'op'], ['0', ''], ['.', ''], ['=', 'op'], ['+', 'op'], ['⌫', 'op'], ['↵', 'primary']
+      ];
+
+      KEYPAD_KEYS.forEach(([label, cls]) => {
+        const b = document.createElement('button');
+        b.className = `k-btn ${cls}`;
+        b.textContent = label;
+        b.addEventListener('click', () => {
+          if (!activeExprInput) addUserExpression('');
+          const inp = activeExprInput;
+          if (!inp) return;
+          const start = inp.selectionStart ?? inp.value.length;
+          const end = inp.selectionEnd ?? inp.value.length;
+
+          if (label === '⌫') {
+            if (start !== end) {
+              inp.value = inp.value.slice(0, start) + inp.value.slice(end);
+              inp.setSelectionRange(start, start);
+            } else if (start > 0) {
+              inp.value = inp.value.slice(0, start - 1) + inp.value.slice(start);
+              inp.setSelectionRange(start - 1, start - 1);
+            }
+          } else if (label === '↵') {
+            addUserExpression('');
+            return;
+          } else {
+            let insert = label;
+            let cursorOffset = insert.length;
+            if (label === 'x²') { insert = '^2'; cursorOffset = 2; }
+            else if (label === 'aᵇ') { insert = '^'; cursorOffset = 1; }
+            else if (label === 'a/b') { insert = '()/()'; cursorOffset = 1; }
+            else if (label === '| |') { insert = '||'; cursorOffset = 1; }
+            else if (['sin', 'cos', 'tan', 'ln', 'log', '√'].includes(label)) {
+              insert = label === '√' ? '√()' : `${label}()`;
+              cursorOffset = insert.length - 1;
+            } else if (label === '÷') { insert = '/'; cursorOffset = 1; }
+            else if (label === '×') { insert = '*'; cursorOffset = 1; }
+            else if (label === '−') { insert = '-'; cursorOffset = 1; }
+
+            inp.value = inp.value.slice(0, start) + insert + inp.value.slice(end);
+            inp.setSelectionRange(start + cursorOffset, start + cursorOffset);
+          }
+          inp.focus();
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        keypadGrid.appendChild(b);
+      });
+
+      btnToggleKeypad.addEventListener('click', () => keypadPanel.classList.toggle('open'));
+
+      // Drag and Drop
+      let dragDepth = 0;
+      window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; dragOverlay.classList.add('active'); });
+      window.addEventListener('dragover', e => e.preventDefault());
+      window.addEventListener('dragleave', e => { e.preventDefault(); dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) dragOverlay.classList.remove('active'); });
+      window.addEventListener('drop', e => {
+        e.preventDefault(); dragDepth = 0; dragOverlay.classList.remove('active');
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) loadVideoFile(f);
+      });
+
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Space' && hasVideo && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+          e.preventDefault();
+          btnPlayPause.click();
+        }
+      });
+
+      // Start with one empty expression row ready to use
+      addUserExpression('');
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>
